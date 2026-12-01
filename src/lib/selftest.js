@@ -199,7 +199,21 @@ function seed() {
   }
   store.data.grids.push(palc);
   store.data.exams.push(ec);
-  return { comp, plain, pal, gw, duo, sr, c3, c5, e5, e3, eg, ed, er, palc, ec };
+
+  // Synthetic skills grid: four categories, one level each.
+  const syn = newGrid({ name: 'Bilan de séquence : Heroes', type: 'competences', presetId: '5e', synthetic: true, categoryNames: ['Compréhension orale', 'Expression orale en continu', 'Compréhension écrite', 'Expression écrite'] });
+  syn.categories[0].rows[0].descriptor = 'Comprendre les points essentiels d’un message oral court sur un héros.';
+  syn.categories[1].rows[0].descriptor = 'Présenter son héros en quelques phrases simples.';
+  syn.categories[1].importance = 2;
+  const es = newExam({ name: 'Bilan Heroes', date: '2026-12-01', classId: c5.id, grid: syn });
+  sortStudents(c5.students).slice(0, 5).forEach((s, si) => {
+    const r = emptyResult();
+    es.grid.categories.forEach((c, ci) => (r.marks[c.rows[0].id] = ['6', '4', '5', '3', '2', 'A'][(si + ci) % 6]));
+    es.results[s.id] = r;
+  });
+  store.data.grids.push(syn);
+  store.data.exams.push(es);
+  return { comp, plain, pal, gw, duo, sr, c3, c5, e5, e3, eg, ed, er, palc, ec, syn, es };
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -224,6 +238,8 @@ export async function runSelftest(info) {
     e5: byId(store.data.exams, raw.e5.id),
     e3: byId(store.data.exams, raw.e3.id),
     palc: byId(store.data.grids, raw.palc.id),
+    syn: byId(store.data.grids, raw.syn.id),
+    es: byId(store.data.exams, raw.es.id),
     ec: byId(store.data.exams, raw.ec.id),
     eg: byId(store.data.exams, raw.eg.id),
     ed: byId(store.data.exams, raw.ed.id),
@@ -349,6 +365,13 @@ export async function runSelftest(info) {
   await shot('05-grid-paliers');
   document.querySelector('.main').scrollTop = 640;
   await shot('05b-grid-paliers-cells');
+  navigate('grid', d.syn.id);
+  await shot('05e-grid-synthetic');
+  navigate('exam', d.es.id, { tab: 'grading' });
+  await shot('03e-grading-synthetic');
+  const idsS = sortStudents(d.c5.students).map((s) => s.id);
+  await exportExamPdf(d.es, d.c5, { studentIds: idsS, layout: 'packed', color: true, orientation: 'portrait', outputPath: `${dir}/syn-packed.pdf` });
+  await exportExamPdf(d.es, d.c5, { studentIds: idsS, layout: 'summary', color: true, orientation: 'portrait', outputPath: `${dir}/syn-summary.pdf` });
   navigate('grid', d.palc.id);
   await shot('05c-grid-paliers-categories');
   document.querySelector('.main').scrollTop = 900;
@@ -377,9 +400,10 @@ export async function runSelftest(info) {
   document.querySelector('.page-head .btn.primary')?.click();
   await wait(200);
   // Group work: yes, with roles: yes.
-  document.querySelectorAll('.modal .segmented button')[1]?.click();
-  await wait(100);
+  // Buttons: format (2), group work (2), roles (2).
   document.querySelectorAll('.modal .segmented button')[3]?.click();
+  await wait(100);
+  document.querySelectorAll('.modal .segmented button')[5]?.click();
   await wait(100);
   const draft = document.querySelector('.modal .draft input');
   for (const n of ['Intervieweur', 'Monstre']) {

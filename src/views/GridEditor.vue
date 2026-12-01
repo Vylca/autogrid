@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { t, lang } from '../lib/i18n.js';
-import { ACQ_LEVELS, newCategory, newRole } from '../lib/model.js';
-import { scaleInfo, snapHalf, usesRoles, hasRoles, enableCritCategories, disableCritCategories } from '../lib/bareme.js';
+import { ACQ_LEVELS, newCategory, newRole, presetLevels } from '../lib/model.js';
+import { scaleInfo, snapHalf, usesRoles, hasRoles, enableCritCategories, disableCritCategories, isSynthetic, makeSynthetic, syntheticDrops } from '../lib/bareme.js';
 import { splitRoleGrids, mergeRoleGrids, roleGridsIdentical } from '../lib/groups.js';
 import CountStepper from '../components/CountStepper.vue';
 import { formatNumber } from '../lib/scoring.js';
@@ -11,6 +11,7 @@ import ColorValues from '../components/ColorValues.vue';
 import Icon from '../components/Icon.vue';
 import CompetencesEditor from './CompetencesEditor.vue';
 import PaliersEditor from './PaliersEditor.vue';
+import SyntheticEditor from './SyntheticEditor.vue';
 
 // exam: set when editing the grid of an assessment, so that marks follow a change of role mode.
 const props = defineProps({ grid: Object, exam: { type: Object, default: null } });
@@ -52,6 +53,21 @@ function setCategories(on) {
 }
 
 const roles = computed(() => usesRoles(props.grid));
+// Synthetic: each category gets one acquisition level directly.
+const synthetic = computed(() => isSynthetic(props.grid));
+
+function setSynthetic(on) {
+  const g = props.grid;
+  if (on === synthetic.value) return;
+  if (!on) {
+    g.synthetic = false;
+    return;
+  }
+  const drops = syntheticDrops(g);
+  if (drops && !window.confirm(t('grid.confirmSynthetic', { n: drops }))) return;
+  const levels = presetLevels(g.presetId);
+  makeSynthetic(g, (n) => t('grid.categoryN', { n }), levels[levels.length - 1] || '');
+}
 // Roles with the same sheet for everyone: the roles are only names.
 const sharedRoles = computed(() => hasRoles(props.grid) && !roles.value);
 
@@ -170,7 +186,14 @@ function leaveLegacy() {
           <span>{{ t('grid.groupSize') }}</span>
           <CountStepper v-model="props.grid.groupSize" :min="2" :max="8" />
         </div>
-        <div v-if="!roles" class="field">
+        <div v-if="!isPal && !roles" class="field">
+          <span>{{ t('grid.format') }}</span>
+          <div class="segmented">
+            <button :class="{ on: !synthetic }" :disabled="locked" :title="t('grids.formatDetailedHint')" @click="setSynthetic(false)">{{ t('grid.formatDetailed') }}</button>
+            <button :class="{ on: synthetic }" :disabled="locked" :title="t('grids.formatSyntheticHint')" @click="setSynthetic(true)">{{ t('grid.formatSynthetic') }}</button>
+          </div>
+        </div>
+        <div v-if="!roles && !synthetic" class="field">
           <span>{{ t('grid.useCategories') }}</span>
           <div class="segmented">
             <button :class="{ on: !props.grid.useCategories }" :disabled="locked" @click="setCategories(false)">{{ t('common.no') }}</button>
@@ -199,7 +222,7 @@ function leaveLegacy() {
       <details class="advanced">
         <summary>{{ t('grid.advancedTitle') }}</summary>
         <div class="adv-list">
-          <label v-if="!isPal" class="checkbox">
+          <label v-if="!isPal && !synthetic" class="checkbox">
             <input v-model="props.grid.rowImportance" type="checkbox" :disabled="locked" />
             <span>{{ t('grid.rowImportance') }}</span>
           </label>
@@ -209,7 +232,7 @@ function leaveLegacy() {
           </label>
           <label class="checkbox">
             <input v-model="props.grid.categoryComments" type="checkbox" />
-            <span>{{ isPal ? t('grid.criterionComments') : roles || props.grid.groupWork ? t('grid.rowComments') : props.grid.useCategories ? t('grid.categoryComments') : t('grid.rowComments') }}</span>
+            <span>{{ isPal ? t('grid.criterionComments') : roles || (props.grid.groupWork && !synthetic) ? t('grid.rowComments') : props.grid.useCategories ? t('grid.categoryComments') : t('grid.rowComments') }}</span>
           </label>
         </div>
       </details>
@@ -226,7 +249,8 @@ function leaveLegacy() {
       </div>
     </section>
 
-    <CompetencesEditor v-if="!isPal" :grid="props.grid" :info="info" :locked="locked" />
+    <SyntheticEditor v-if="synthetic" :grid="props.grid" :info="info" :locked="locked" />
+    <CompetencesEditor v-else-if="!isPal" :grid="props.grid" :info="info" :locked="locked" />
     <PaliersEditor v-else :grid="props.grid" :info="info" :locked="locked" />
   </div>
 </template>

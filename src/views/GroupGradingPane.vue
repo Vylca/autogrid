@@ -3,7 +3,7 @@ import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { store } from '../lib/store.js';
 import { t, lang } from '../lib/i18n.js';
 import { emptyResult, acqLevel } from '../lib/model.js';
-import { scaleInfo, usesRoles, hasRoles } from '../lib/bareme.js';
+import { scaleInfo, usesRoles, hasRoles, isSynthetic } from '../lib/bareme.js';
 import { itemScore, formatNumber, studentAcquisition } from '../lib/scoring.js';
 import AcqBadge from '../components/AcqBadge.vue';
 import { groupMembers, roleMap, examScore, examAverage, rolesOf } from '../lib/groups.js';
@@ -84,10 +84,17 @@ const withRoles = computed(() => usesRoles(grid.value));
 const roleLabels = computed(() => hasRoles(grid.value));
 // Without roles every member has the whole grid.
 const allRows = computed(() => grid.value.categories.flatMap((c) => c.rows));
+// Synthetic: one line per category, its name on the line.
+const synthetic = computed(() => isSynthetic(grid.value));
+const rowCatName = computed(() => {
+  const out = {};
+  for (const c of grid.value.categories) for (const r of c.rows) out[r.id] = c.name || t('common.untitled');
+  return out;
+});
 // Category name shown above the first row of each category (no roles, several categories).
 const catStarts = computed(() => {
   const out = {};
-  if (withRoles.value || !grid.value.useCategories) return out;
+  if (withRoles.value || !grid.value.useCategories || synthetic.value) return out;
   for (const c of grid.value.categories) if (c.rows[0]) out[c.rows[0].id] = { id: c.id, name: c.name || t('common.untitled') };
   return out;
 });
@@ -329,7 +336,8 @@ function setRowComment(id, rowId, value) {
               @click.stop="focusOn(offset + i, ri)"
             >
               <span class="lvl-badge">{{ row.level }}</span>
-              <p class="desc">{{ row.descriptor || t('grading.noDescriptor') }}</p>
+              <p v-if="synthetic" class="desc"><strong class="syn-name">{{ rowCatName[row.id] }}</strong><span v-if="row.descriptor" class="syn-desc">{{ row.descriptor }}</span></p>
+              <p v-else class="desc">{{ row.descriptor || t('grading.noDescriptor') }}</p>
               <span class="line-pts">{{ rowPoints(m, row) }}</span>
               <div class="picker-cell">
                 <AcqPicker compact :value="resultOf(m.studentId)?.marks?.[row.id]" @pick="(code) => { focusOn(offset + i, ri); setMark(offset + i, ri, code, true); }" />
@@ -712,6 +720,15 @@ function setRowComment(id, rowId, value) {
 }
 .foot-btns .btn {
   justify-content: center;
+}
+.syn-name {
+  display: block;
+  font-size: 14.5px;
+}
+.syn-desc {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
 }
 .gsheet-adj {
   padding: 0 10px 10px;

@@ -81,7 +81,8 @@ export function presetLevels(presetId) {
 // roleNames: group work with roles. Same sheet for every role, or with
 // roleGrids, each role is graded as its own grid.
 // groupWork without roleNames: same sheet for every member, groups of groupSize.
-export function newGrid({ name, type, presetId, categoryNames = null, roleNames = null, roleGrids = false, groupWork = false, groupSize = 2 }) {
+// synthetic: skills grid where each category gets one acquisition level directly.
+export function newGrid({ name, type, presetId, categoryNames = null, roleNames = null, roleGrids = false, groupWork = false, groupSize = 2, synthetic = false }) {
   const now = new Date().toISOString();
   const levels = presetLevels(presetId);
   const grid = {
@@ -98,6 +99,7 @@ export function newGrid({ name, type, presetId, categoryNames = null, roleNames 
     roles: [],
     themes: [],
     critCategories: [],
+    synthetic: false,
     groupSize: 2,
     rowImportance: false,
     cellOverride: false,
@@ -119,10 +121,15 @@ export function newGrid({ name, type, presetId, categoryNames = null, roleNames 
     grid.roles = perRole ? [] : roles.map((n) => newRole(n));
     grid.groupSize = Math.min(8, Math.max(2, Math.round(groupSize) || 2));
     grid.useCategories = names.length > 0;
-    grid.categories = (names.length ? names : ['']).map((n) => {
+    // Synthetic: one row per category, at the highest level of the preset.
+    const synth = !!synthetic && !perRole;
+    const catNames = names.length ? names : synth ? ['Catégorie 1'] : [''];
+    if (synth) grid.useCategories = true;
+    grid.synthetic = synth;
+    grid.categories = catNames.map((n) => {
       const cat = newCategory(n);
       if (perRole) cat.count = 1;
-      cat.rows = levels.map((lvl) => newRow(lvl));
+      cat.rows = synth ? [newRow(levels[levels.length - 1] || '')] : levels.map((lvl) => newRow(lvl));
       return cat;
     });
   } else {

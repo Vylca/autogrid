@@ -682,3 +682,48 @@ test('level grids: categories on and off, old group headers become categories', 
   assert.deepEqual(d.criteria.map((c) => d.critCategories.findIndex((cat) => cat.id === c.categoryId)), [0, 1]);
   assert.notEqual(d.critCategories[0].id, h.critCategories[0].id);
 });
+
+import { isSynthetic, makeSynthetic, syntheticDrops } from '../src/lib/bareme.js';
+import { renderGridBlock } from '../src/lib/printRender.js';
+
+test('synthetic skills grid: each category gets one acquisition level directly', () => {
+  const g = newGrid({ name: 'Bilan', type: 'competences', presetId: '5e', synthetic: true, categoryNames: ['Compréhension orale', 'Expression orale', 'Compréhension écrite', 'Expression écrite'] });
+  assert.equal(isSynthetic(g), true);
+  assert.equal(g.useCategories, true);
+  assert.deepEqual(g.categories.map((c) => c.rows.length), [1, 1, 1, 1]);
+  assert.equal(g.categories[0].rows[0].level, 'A2+');
+  const info = scaleInfo(g);
+  assert.deepEqual(g.categories.map((c) => info.catMax[c.id]), [5, 5, 5, 5]);
+  // Weight of a category.
+  g.categories[1].importance = 4;
+  const i2 = scaleInfo(g);
+  assert.equal(i2.total, 20);
+  assert.equal(i2.catMax[g.categories[1].id] > i2.catMax[g.categories[0].id], true);
+  const marks = Object.fromEntries(g.categories.map((c, i) => [c.rows[0].id, ['6', '4', '5', '3'][i]]));
+  const s = scoreStudent(g, { marks });
+  assert.equal(s.status, 'complete');
+  const acq = studentAcquisition(g, { marks });
+  assert.equal(acq.byCategory[g.categories[0].id].code, '6');
+  // Printed: one line per category, with its name, no category header rows.
+  const html = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result: { marks }, lang: 'fr' });
+  assert.equal((html.match(/class="syn-name"/g) || []).length, 4);
+  assert.equal((html.match(/class="cat-row"/g) || []).length, 0);
+});
+
+test('synthetic: switching from a detailed grid keeps the first row of each category', () => {
+  const g = skills([{ name: 'A', rows: [0, 0, 0] }, { name: 'B', rows: [0] }]);
+  assert.equal(syntheticDrops(g), 2);
+  makeSynthetic(g, (n) => `Catégorie ${n}`);
+  assert.deepEqual(g.categories.map((c) => c.rows.map((r) => r.id)), [['c0r0'], ['c1r0']]);
+  assert.equal(isSynthetic(g), true);
+  // Without categories: the single list becomes one named category.
+  const h = newGrid({ name: 'x', type: 'competences', presetId: '5e' });
+  makeSynthetic(h, (n) => `Catégorie ${n}`);
+  assert.equal(h.useCategories, true);
+  assert.equal(h.categories[0].name, 'Catégorie 1');
+  assert.equal(h.categories[0].rows.length, 1);
+  // Back to detailed: nothing is lost.
+  h.synthetic = false;
+  assert.equal(isSynthetic(h), false);
+  assert.equal(h.categories[0].rows.length, 1);
+});

@@ -6,6 +6,7 @@ import { sortStudents } from '../lib/model.js';
 import { formatNumber } from '../lib/scoring.js';
 import { examScore, roleMap, rolesOf } from '../lib/groups.js';
 import { exportExamPdf } from '../lib/exporter.js';
+import { isSynthetic } from '../lib/bareme.js';
 import Icon from '../components/Icon.vue';
 import ExportOptions from '../components/ExportOptions.vue';
 
@@ -45,7 +46,8 @@ function scoreLabel(s) {
 }
 
 // Relevé global: skills ticked to get their own column.
-const showRows = computed(() => options.layout === 'summary' && props.exam.grid.type === 'competences');
+// Synthetic grids already show each category in the summary.
+const showRows = computed(() => options.layout === 'summary' && props.exam.grid.type === 'competences' && !isSynthetic(props.exam.grid));
 const rowGroups = computed(() =>
   props.exam.grid.categories
     .filter((c) => c.rows.length)

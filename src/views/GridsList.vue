@@ -46,6 +46,7 @@ const blankForm = () => ({
   roleDraft: '',
   groupSize: 2,
   useCategories: false,
+  synthetic: false,
   categories: [],
   draft: '',
 });
@@ -64,6 +65,8 @@ const addDraft = () => addNames('categories', 'draft');
 const addRoleDraft = () => addNames('roles', 'roleDraft');
 // One grid per role: the roles are the tabs, so there are no categories.
 const perRoleForm = computed(() => form.value.groupWork && form.value.useRoles && form.value.roleGrids);
+// Synthetic skills grid: categories only, always on.
+const syntheticForm = computed(() => form.value.type === 'competences' && form.value.synthetic && !perRoleForm.value);
 function create() {
   if (!form.value.name.trim()) return;
   addDraft();
@@ -72,7 +75,7 @@ function create() {
   const skills = f.type === 'competences';
   const withRoles = skills && f.groupWork && f.useRoles;
   const roles = withRoles ? (f.roles.length ? f.roles : [t('grid.roleN', { n: 1 }), t('grid.roleN', { n: 2 })]) : null;
-  const names = !(withRoles && f.roleGrids) && f.useCategories ? (f.categories.length ? f.categories : [t('grid.categoryN', { n: 1 })]) : null;
+  const names = !(withRoles && f.roleGrids) && (f.useCategories || syntheticForm.value) ? (f.categories.length ? f.categories : [t('grid.categoryN', { n: 1 })]) : null;
   const g = newGrid({
     name: f.name.trim(),
     type: f.type,
@@ -81,6 +84,7 @@ function create() {
     roleNames: roles,
     roleGrids: withRoles && f.roleGrids,
     groupWork: skills && f.groupWork,
+    synthetic: syntheticForm.value,
     groupSize: f.groupSize,
   });
   store.data.grids.push(g);
@@ -146,6 +150,7 @@ async function runExport() {
             <span v-for="c in counts(g)" :key="c">{{ c }}</span>
             <span>/ {{ formatNumber(g.target, lang) }}</span>
             <span v-if="scaleInfo(g).warnings.length" class="tag warn">{{ t('grids.hasWarnings') }}</span>
+            <span v-if="g.type === 'competences' && g.synthetic && !usesRoles(g)" class="tag">{{ t('grid.formatSynthetic') }}</span>
             <span v-for="th in g.themes || []" :key="th" class="tag theme"><Icon name="tag" :size="12" /> {{ th }}</span>
           </div>
           <div class="levels">
@@ -183,6 +188,14 @@ async function runExport() {
             </div>
           </label>
         </div>
+      </div>
+      <div v-if="form.type === 'competences' && !perRoleForm" class="field">
+        <span>{{ t('grid.format') }}</span>
+        <div class="segmented">
+          <button :class="{ on: !form.synthetic }" @click="form.synthetic = false">{{ t('grid.formatDetailed') }}</button>
+          <button :class="{ on: form.synthetic }" @click="form.synthetic = true">{{ t('grid.formatSynthetic') }}</button>
+        </div>
+        <span class="hint">{{ form.synthetic ? t('grids.formatSyntheticHint') : t('grids.formatDetailedHint') }}</span>
       </div>
       <div v-if="form.type === 'competences'" class="field">
         <span>{{ t('grid.groupWork') }}</span>
@@ -225,7 +238,7 @@ async function runExport() {
         <span>{{ t('grid.groupSize') }}</span>
         <CountStepper v-model="form.groupSize" :min="2" :max="8" />
       </div>
-      <div v-if="!(form.type === 'competences' && perRoleForm)" class="field">
+      <div v-if="!(form.type === 'competences' && perRoleForm) && !syntheticForm" class="field">
         <span>{{ t('grid.useCategories') }}</span>
         <div class="segmented">
           <button :class="{ on: !form.useCategories }" @click="form.useCategories = false">{{ t('common.no') }}</button>
@@ -233,7 +246,7 @@ async function runExport() {
         </div>
         <span class="hint">{{ t('grids.categoriesHint') }}</span>
       </div>
-      <div v-if="!(form.type === 'competences' && perRoleForm) && form.useCategories" class="field">
+      <div v-if="!(form.type === 'competences' && perRoleForm) && (form.useCategories || syntheticForm)" class="field">
         <span>{{ t('grids.categoryNames') }}</span>
         <div class="chips">
           <span v-for="(c, i) in form.categories" :key="c" class="chip">

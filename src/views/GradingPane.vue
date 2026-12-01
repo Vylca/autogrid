@@ -5,7 +5,7 @@ import { t, lang } from '../lib/i18n.js';
 import { sortStudents, emptyResult, SPECIAL_MARKS, acqLevel } from '../lib/model.js';
 import { gridItems, scoreStudent, itemScore, classAverage, formatNumber, studentAcquisition, markLevel } from '../lib/scoring.js';
 import AcqBadge from '../components/AcqBadge.vue';
-import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups } from '../lib/bareme.js';
+import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups, isSynthetic } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
 import Icon from '../components/Icon.vue';
 import AcqPicker from '../components/AcqPicker.vue';
@@ -15,6 +15,8 @@ const props = defineProps({ exam: Object, cls: Object });
 const grid = computed(() => props.exam.grid);
 const students = computed(() => sortStudents(props.cls.students));
 const info = computed(() => scaleInfo(grid.value));
+// Synthetic: one line per category, no category headers.
+const synthetic = computed(() => isSynthetic(grid.value));
 const items = computed(() => gridItems(grid.value, info.value));
 const itemIndex = computed(() => Object.fromEntries(items.value.map((it, i) => [it.id, i])));
 
@@ -348,7 +350,7 @@ const studentComment = computed({
       <!-- Skills grid -->
       <div v-if="grid.type === 'competences'" class="comp">
         <section v-for="cat in grid.categories" :key="cat.id" class="cat-block">
-          <header v-if="grid.useCategories" class="cat-title">
+          <header v-if="grid.useCategories && !synthetic" class="cat-title">
             <h3>{{ cat.name || t('common.untitled') }}</h3>
             <span class="cat-right">
               <AcqBadge compact :acq="acq?.byCategory[cat.id]" />
@@ -364,7 +366,8 @@ const studentComment = computed({
             @click="focusIndex = itemIndex[row.id]"
           >
             <span class="lvl-badge">{{ row.level }}</span>
-            <p class="desc">{{ row.descriptor || t('grading.noDescriptor') }}</p>
+            <p v-if="synthetic" class="desc"><strong class="syn-name">{{ cat.name || t('common.untitled') }}</strong><span v-if="row.descriptor" class="syn-desc">{{ row.descriptor }}</span></p>
+            <p v-else class="desc">{{ row.descriptor || t('grading.noDescriptor') }}</p>
             <AcqPicker :value="marks[row.id]" @pick="(code) => { focusIndex = itemIndex[row.id]; setMark(row.id, code, true); }" />
             <div class="line-side">
               <span class="line-pts">{{ itemPoints(items[itemIndex[row.id]]) }}</span>
@@ -808,6 +811,15 @@ const studentComment = computed({
   font-size: 12px;
   color: var(--ink-3);
   padding: 8px;
+}
+.syn-name {
+  display: block;
+  font-size: 16px;
+}
+.syn-desc {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-2);
 }
 .group-head {
   padding: 6px 10px;

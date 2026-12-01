@@ -8,7 +8,7 @@
 // Colors are worth 0 to 5 fifths of a row, levels 1 to N Nths of a criterion,
 // each rounded to the half point.
 
-import { uid } from './model.js';
+import { uid, newRow } from './model.js';
 
 export const COLOR_STEPS = 5;
 export const BASE_PARTS = 4;
@@ -182,6 +182,35 @@ export function scaleInfo(grid) {
   if (empty.length) info.warnings.push({ type: usesRoles(grid) ? 'emptyRole' : 'emptyCategory', ids: empty });
   info.flagged = new Set([...zero, ...merged]);
   return info;
+}
+
+// ---- Synthetic skills grid -------------------------------------------------------
+// Each category gets one acquisition level directly. Inside, a category is
+// stored as a single row (level aimed at, description), so the scoring, the
+// averages and the printing work as for a detailed grid.
+
+export function isSynthetic(grid) {
+  return grid.type === 'competences' && !!grid.synthetic && !usesRoles(grid);
+}
+
+// Rows removed by makeSynthetic: every row after the first of each category.
+export function syntheticDrops(grid) {
+  return (grid.categories || []).reduce((n, c) => n + Math.max(0, c.rows.length - 1), 0);
+}
+
+// Detailed -> synthetic: each category keeps its first row (or gets one).
+export function makeSynthetic(grid, defaultName, defaultLevel = '') {
+  if (!grid.useCategories) {
+    grid.useCategories = true;
+    grid.categories.forEach((c, i) => {
+      if (!c.name) c.name = defaultName(i + 1);
+    });
+  }
+  for (const c of grid.categories) {
+    if (!c.rows.length) c.rows.push(newRow(defaultLevel));
+    c.rows.splice(1);
+  }
+  grid.synthetic = true;
 }
 
 // ---- Level grid -----------------------------------------------------------------

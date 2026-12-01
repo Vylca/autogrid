@@ -376,6 +376,16 @@ body.bw td.mcell.sel.half {
   font-size: 7.2pt;
 }
 
+/* Synthetic grid: category name on each line */
+.syn-name {
+  font-weight: 800;
+  font-size: 10pt;
+}
+
+.syn-name + .desc {
+  margin-top: 0.4mm;
+}
+
 /* Off topic: under the mark in the sheet header */
 .g-head .offtopic {
   margin-top: 0.6mm;

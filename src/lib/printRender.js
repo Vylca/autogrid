@@ -1,7 +1,7 @@
 // Builds the HTML of one printable grid block. The print window paginates the blocks.
 import { ACQ_LEVELS, SPECIAL_MARKS, acqLevel } from './model.js';
 import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } from './scoring.js';
-import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups } from './bareme.js';
+import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups, isSynthetic } from './bareme.js';
 import { tFor, formatDateFor } from './i18n.js';
 
 function esc(s) {
@@ -89,11 +89,14 @@ function competencesTable({ grid, result, lang, blank, info, roleId, acq }) {
   const items = gridItems(grid, info);
   const byId = Object.fromEntries(items.map((it) => [it.id, it]));
   const withComments = !blank && grid.categoryComments;
-  const rowComments = usesRoles(grid) || !grid.useCategories;
+  // Group sheets keep comments by row.
+  const rowComments = usesRoles(grid) || !grid.useCategories || !!grid.groupWork;
+  // Synthetic: one line per category, its name above its description.
+  const synthetic = isSynthetic(grid);
   let rows = '';
   for (const cat of grid.categories) {
     if (usesRoles(grid) && roleId && cat.id !== roleId) continue;
-    if (grid.useCategories) {
+    if (grid.useCategories && !synthetic) {
       let earned = 0;
       let max = 0;
       let any = false;
@@ -114,6 +117,7 @@ function competencesTable({ grid, result, lang, blank, info, roleId, acq }) {
       const mark = blank ? undefined : marks[row.id];
       const lvl = acqLevel(mark);
       let text = row.descriptor ? `<div class="desc">${nl2br(row.descriptor)}</div>` : '';
+      if (synthetic) text = `<div class="syn-name">${esc(cat.name || tFor(lang, 'common.untitled'))}</div>${text}`;
       if (withComments && rowComments && comments[row.id]) {
         text += `<div class="cat-comment">${nl2br(comments[row.id])}</div>`;
       }
