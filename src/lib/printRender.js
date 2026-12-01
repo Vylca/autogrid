@@ -1,7 +1,7 @@
 // Builds the HTML of one printable grid block. The print window paginates the blocks.
 import { ACQ_LEVELS, SPECIAL_MARKS, acqLevel } from './model.js';
 import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } from './scoring.js';
-import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles } from './bareme.js';
+import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups } from './bareme.js';
 import { tFor, formatDateFor } from './i18n.js';
 
 function esc(s) {
@@ -155,14 +155,15 @@ function competencesTable({ grid, result, lang, blank, info, roleId, acq }) {
 
 function paliersTable({ grid, result, lang, blank, info }) {
   const marks = result?.marks || {};
-  const groups = [];
-  for (const c of grid.criteria) {
-    const g = (c.group || '').trim();
-    const last = groups[groups.length - 1];
-    if (g && last && last.name === g) last.span++;
-    else groups.push({ name: g, span: 1, crit: c });
-  }
+  // Category headers: consecutive criteria of the same category.
+  const groups = critHeaderGroups(grid, info).map((g) => ({ ...g, crit: grid.criteria.find((c) => c.id === g.first) }));
   const hasGroups = groups.some((g) => g.name);
+  const inGroup = new Set();
+  for (const g of groups) {
+    if (!g.name) continue;
+    const i = grid.criteria.indexOf(g.crit);
+    grid.criteria.slice(i, i + g.span).forEach((c) => inGroup.add(c.id));
+  }
   const critHead = (c) => {
     const mark = blank ? undefined : marks[c.id];
     const sp = mark && ['A', 'D', 'R'].includes(mark) ? `<div class="sp-mark">${esc(specialLabel(lang, mark))}</div>` : '';
@@ -172,11 +173,11 @@ function paliersTable({ grid, result, lang, blank, info }) {
   if (hasGroups) {
     thead += `<tr><th rowspan="2" class="lvl-h">${esc(tFor(lang, 'print.level'))}</th>`;
     for (const g of groups) {
-      if (g.name) thead += `<th colspan="${g.span}" class="grp">${esc(g.name)}</th>`;
+      if (g.name) thead += `<th colspan="${g.span}" class="grp">${esc(g.name)}${g.max !== null ? ` <small>/ ${esc(formatNumber(g.max, lang))}</small>` : ''}</th>`;
       else thead += `<th rowspan="2">${critHead(g.crit)}</th>`;
     }
     thead += '</tr><tr>';
-    for (const c of grid.criteria) if ((c.group || '').trim()) thead += `<th>${critHead(c)}</th>`;
+    for (const c of grid.criteria) if (inGroup.has(c.id)) thead += `<th>${critHead(c)}</th>`;
     thead += '</tr>';
   } else {
     thead = `<tr><th class="lvl-h">${esc(tFor(lang, 'print.level'))}</th>${grid.criteria.map((c) => `<th>${critHead(c)}</th>`).join('')}</tr>`;

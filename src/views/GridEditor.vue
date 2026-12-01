@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { t, lang } from '../lib/i18n.js';
 import { ACQ_LEVELS, newCategory, newRole } from '../lib/model.js';
-import { scaleInfo, snapHalf, usesRoles, hasRoles } from '../lib/bareme.js';
+import { scaleInfo, snapHalf, usesRoles, hasRoles, enableCritCategories, disableCritCategories } from '../lib/bareme.js';
 import { splitRoleGrids, mergeRoleGrids, roleGridsIdentical } from '../lib/groups.js';
 import CountStepper from '../components/CountStepper.vue';
 import { formatNumber } from '../lib/scoring.js';
@@ -28,7 +28,12 @@ function setTarget(v) {
 
 function setCategories(on) {
   const g = props.grid;
-  if (on === g.useCategories) return;
+  if (on === !!g.useCategories) return;
+  if (isPal.value) {
+    if (on) enableCritCategories(g, (n) => t('grid.categoryN', { n }));
+    else if ((g.critCategories || []).length <= 1 || window.confirm(t('grid.confirmMerge', { n: g.critCategories.length }))) disableCritCategories(g);
+    return;
+  }
   if (on) {
     g.useCategories = true;
     if (g.categories.length === 0) g.categories.push(newCategory(''));
@@ -165,7 +170,7 @@ function leaveLegacy() {
           <span>{{ t('grid.groupSize') }}</span>
           <CountStepper v-model="props.grid.groupSize" :min="2" :max="8" />
         </div>
-        <div v-if="!isPal && !roles" class="field">
+        <div v-if="!roles" class="field">
           <span>{{ t('grid.useCategories') }}</span>
           <div class="segmented">
             <button :class="{ on: !props.grid.useCategories }" :disabled="locked" @click="setCategories(false)">{{ t('common.no') }}</button>

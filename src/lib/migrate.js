@@ -220,6 +220,7 @@ export function migrateGrid(g, { legacy = false } = {}) {
   if (g.roleGrids === undefined) g.roleGrids = !!(g.groupWork && g.useRoles);
   if (!Array.isArray(g.roles)) g.roles = [];
   if (!Array.isArray(g.themes)) g.themes = [];
+  if (!Array.isArray(g.critCategories)) g.critCategories = [];
   return g;
 }
 

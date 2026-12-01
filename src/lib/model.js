@@ -66,7 +66,7 @@ export function newRow(level, descriptor = '') {
 }
 
 export function newCriterion(name = '', importance = 0) {
-  return { id: uid(), name, group: '', importance };
+  return { id: uid(), name, importance };
 }
 
 export function newLevel(level) {
@@ -97,6 +97,7 @@ export function newGrid({ name, type, presetId, categoryNames = null, roleNames 
     roleGrids: false,
     roles: [],
     themes: [],
+    critCategories: [],
     groupSize: 2,
     rowImportance: false,
     cellOverride: false,
@@ -127,7 +128,15 @@ export function newGrid({ name, type, presetId, categoryNames = null, roleNames 
   } else {
     // Level grids read from the highest level down, like printed CECRL grids.
     grid.levels = [...levels].reverse().map((lvl) => newLevel(lvl));
-    grid.criteria = [newCriterion('')];
+    // Level grid with categories: one empty criterion in each.
+    const names = (categoryNames || []).map((n) => String(n).trim()).filter(Boolean);
+    if (names.length) {
+      grid.useCategories = true;
+      grid.critCategories = names.map((n) => ({ id: uid(), name: n, importance: 0 }));
+      grid.criteria = grid.critCategories.map((cat) => ({ ...newCriterion(''), categoryId: cat.id }));
+    } else {
+      grid.criteria = [newCriterion('')];
+    }
   }
   return grid;
 }
@@ -163,6 +172,13 @@ export function duplicateGrid(grid, suffix) {
       critMap[c.id] = id;
       c.id = id;
     }
+    const catMap = {};
+    for (const cat of g.critCategories || []) {
+      const id = uid();
+      catMap[cat.id] = id;
+      cat.id = id;
+    }
+    for (const c of g.criteria) if (c.categoryId) c.categoryId = catMap[c.categoryId] || c.categoryId;
     const cells = {};
     for (const [lid, row] of Object.entries(g.cells || {})) {
       if (!levelMap[lid]) continue;

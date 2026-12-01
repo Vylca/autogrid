@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { newGrid, newCategory, newRow, newCriterion, newExam, emptyResult } from '../src/lib/model.js';
+import { newGrid, newCategory, newRow, newCriterion, newExam, emptyResult, duplicateGrid } from '../src/lib/model.js';
 import { splitHalf, colorPoints, levelPoints, scaleInfo, cellPoints, setCellPoints, resetCellPoints, snapHalf } from '../src/lib/bareme.js';
 import { scoreStudent, roundTo, gridItems } from '../src/lib/scoring.js';
 import { integerWeights, migrateGrid, migrateExam } from '../src/lib/migrate.js';
@@ -618,4 +618,67 @@ test('summary of a level grid: each criterion in the colour of its points', () =
   const html = renderSummary({ exam: e, cls: { name: '5B' }, students: [{ id: 'a', lastName: 'A', firstName: 'a' }, { id: 'b', lastName: 'B', firstName: 'b' }], lang: 'fr' });
   assert.match(html, /class="acq sum pal" style="--c:[^"]+"><span class="pal-v">20 <small>\(B1\)<\/small><\/span><span class="acq-label">Très bonne maîtrise/);
   assert.match(html, /<span class="pal-v">5 <small>\(A1\+\)<\/small><\/span><span class="acq-label">Début de maîtrise/);
+});
+
+import { critHeaderGroups, enableCritCategories, disableCritCategories, sortCriteria } from '../src/lib/bareme.js';
+
+test('level grids with categories: the target is shared between categories, then their criteria', () => {
+  const g = newGrid({ name: 'Débat', type: 'paliers', presetId: '3e', categoryNames: ['Tâche', 'Langue'] });
+  assert.equal(g.useCategories, true);
+  const [tache, langue] = g.critCategories;
+  g.criteria = [
+    { ...newCriterion('Réalisation', 2), categoryId: tache.id },
+    { ...newCriterion('Grammaire'), categoryId: langue.id },
+    { ...newCriterion('Cohérence'), categoryId: tache.id },
+    { ...newCriterion('Lexique'), categoryId: langue.id },
+    { ...newCriterion('Prononciation', -1), categoryId: langue.id },
+  ];
+  sortCriteria(g);
+  assert.deepEqual(g.criteria.map((c) => c.name), ['Réalisation', 'Cohérence', 'Grammaire', 'Lexique', 'Prononciation']);
+  let info = scaleInfo(g);
+  // Equal categories: 10 points each, whatever the number of criteria.
+  assert.equal(info.catMax[tache.id], 10);
+  assert.equal(info.catMax[langue.id], 10);
+  assert.deepEqual(g.criteria.map((c) => info.critMax[c.id]), [6, 4, 3.5, 3.5, 3]);
+  assert.equal(info.total, 20);
+  // Weight of a category: Langue +4 = 8 parts against 4.
+  langue.importance = 4;
+  info = scaleInfo(g);
+  assert.equal(info.catMax[tache.id], 6.5);
+  assert.equal(info.catMax[langue.id], 13.5);
+  assert.equal(info.total, 20);
+  // Maximum mark only with every category at its maximum.
+  const top = g.levels[0].id;
+  const all = Object.fromEntries(g.criteria.map((c) => [c.id, top]));
+  assert.equal(scoreStudent(g, { marks: all }).score, 20);
+  assert.equal(scoreStudent(g, { marks: { ...all, [g.criteria[0].id]: g.levels[1].id } }).score < 20, true);
+  // Headers: one per category, with its points.
+  assert.deepEqual(critHeaderGroups(g, info).map((h) => [h.name, h.span, h.max]), [['Tâche', 2, 6.5], ['Langue', 3, 13.5]]);
+  // Empty category: warned, no points.
+  g.critCategories.push({ id: 'empty', name: 'Vide', importance: 0 });
+  info = scaleInfo(g);
+  assert.equal(info.catMax.empty, 0);
+  assert.equal(info.total, 20);
+  assert.ok(info.warnings.some((w) => w.type === 'emptyCategory'));
+});
+
+test('level grids: categories on and off, old group headers become categories', () => {
+  const g = newGrid({ name: 'Banksy', type: 'paliers', presetId: '3e' });
+  g.criteria = [Object.assign(newCriterion('Réalisation'), { group: '' }), Object.assign(newCriterion('Grammaire'), { group: 'Langue' }), Object.assign(newCriterion('Lexique'), { group: 'Langue' })];
+  migrateGrid(g);
+  // Before: display only, the points do not depend on the groups.
+  assert.deepEqual(critHeaderGroups(g).map((h) => [h.name, h.span]), [['', 1], ['Langue', 2]]);
+  enableCritCategories(g, (n) => `Catégorie ${n}`);
+  assert.deepEqual(g.critCategories.map((c) => c.name), ['Catégorie 1', 'Langue']);
+  assert.equal(g.criteria.every((c) => c.group === undefined), true);
+  assert.equal(scaleInfo(g).catMax[g.critCategories[0].id], 10);
+  disableCritCategories(g);
+  assert.equal(g.useCategories, false);
+  assert.equal(scaleInfo(g).total, 20);
+  assert.deepEqual(critHeaderGroups(g).map((h) => h.name), ['', '', '']);
+  // Duplicating keeps each criterion in its category.
+  const h = newGrid({ name: 'x', type: 'paliers', presetId: '3e', categoryNames: ['A', 'B'] });
+  const d = duplicateGrid(h, ' (copie)');
+  assert.deepEqual(d.criteria.map((c) => d.critCategories.findIndex((cat) => cat.id === c.categoryId)), [0, 1]);
+  assert.notEqual(d.critCategories[0].id, h.critCategories[0].id);
 });

@@ -2,8 +2,8 @@
 // Runs only when the app is started with AUTOGRID_SELFTEST=<folder>.
 import { nextTick } from 'vue';
 import { store, navigate } from './store.js';
-import { newGrid, newRow, newCriterion, newClass, newStudent, newExam, emptyResult, sortStudents } from './model.js';
-import { setCellPoints } from './bareme.js';
+import { newGrid, newRow, newCriterion, newClass, newStudent, newExam, emptyResult, sortStudents, duplicateGrid, cloneDeep } from './model.js';
+import { setCellPoints, enableCritCategories } from './bareme.js';
 import { exportExamPdf, exportBlankGrid } from './exporter.js';
 import { summaryColumns } from './printSummary.js';
 import { scoreStudent } from './scoring.js';
@@ -176,7 +176,30 @@ function seed() {
   store.data.exams.push(eg, ed, er);
   store.data.classes.push(c3, c5);
   store.data.exams.push(e5, e3);
-  return { comp, plain, pal, gw, duo, sr, c3, c5, e5, e3, eg, ed, er };
+
+  // Level grid with categories: Tâche and Langue (weight +2), same marks as e3.
+  const palc = duplicateGrid(pal, ' (catégories)');
+  enableCritCategories(palc, (n) => `Catégorie ${n}`);
+  palc.critCategories[0].name = 'Tâche';
+  palc.critCategories[1].importance = 2;
+  const ec = newExam({ name: 'Banksy debate (catégories)', date: '2026-10-17', classId: c3.id, grid: palc });
+  const critIds = ec.grid.criteria.map((c) => c.id);
+  const lvIds = ec.grid.levels.map((l) => l.id);
+  for (const [sid, r] of Object.entries(e3.results)) {
+    const copy = cloneDeep(r);
+    copy.marks = {};
+    copy.partial = {};
+    e3.grid.criteria.forEach((c, i) => {
+      const m = r.marks[c.id];
+      const li = e3.grid.levels.findIndex((l) => l.id === m);
+      if (m) copy.marks[critIds[i]] = li === -1 ? m : lvIds[li];
+      if (r.partial?.[c.id]) copy.partial[critIds[i]] = true;
+    });
+    ec.results[sid] = copy;
+  }
+  store.data.grids.push(palc);
+  store.data.exams.push(ec);
+  return { comp, plain, pal, gw, duo, sr, c3, c5, e5, e3, eg, ed, er, palc, ec };
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -200,6 +223,8 @@ export async function runSelftest(info) {
     c5: byId(store.data.classes, raw.c5.id),
     e5: byId(store.data.exams, raw.e5.id),
     e3: byId(store.data.exams, raw.e3.id),
+    palc: byId(store.data.grids, raw.palc.id),
+    ec: byId(store.data.exams, raw.ec.id),
     eg: byId(store.data.exams, raw.eg.id),
     ed: byId(store.data.exams, raw.ed.id),
     duo: byId(store.data.grids, raw.duo.id),
@@ -324,6 +349,15 @@ export async function runSelftest(info) {
   await shot('05-grid-paliers');
   document.querySelector('.main').scrollTop = 640;
   await shot('05b-grid-paliers-cells');
+  navigate('grid', d.palc.id);
+  await shot('05c-grid-paliers-categories');
+  document.querySelector('.main').scrollTop = 900;
+  await shot('05d-grid-paliers-categories-cells');
+  navigate('exam', d.ec.id, { tab: 'grading' });
+  await shot('03d-grading-paliers-categories');
+  const idsC = sortStudents(d.c3.students).map((s) => s.id);
+  await exportExamPdf(d.ec, d.c3, { studentIds: idsC, layout: 'perPage', color: true, orientation: 'landscape', outputPath: `${dir}/palc-perpage.pdf` });
+  await window.api.selftestLog('palCategories', { names: d.palc.critCategories.map((c) => c.name), scores: idsC.map((id) => scoreStudent(d.ec.grid, d.ec.results[id]).score) });
   navigate('exam', d.e5.id, { tab: 'export' });
   await shot('06-export');
   // Relevé global: tick skills to show on their own.

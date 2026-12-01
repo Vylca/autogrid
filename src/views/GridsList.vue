@@ -25,7 +25,7 @@ function counts(g) {
   const out = [];
   if (hasRoles(g)) out.push(t('grids.nRoles', { n: rolesOf(g).length }));
   else if (g.groupWork) out.push(t('grids.groupOf', { n: g.groupSize || 2 }));
-  if (g.useCategories && !usesRoles(g)) out.push(t('grids.nCategories', { n: g.categories.length }));
+  if (g.useCategories && !usesRoles(g)) out.push(t('grids.nCategories', { n: g.type === 'paliers' ? (g.critCategories || []).length : g.categories.length }));
   out.push(t('grids.nRows', { n: rows }));
   return out;
 }
@@ -72,7 +72,7 @@ function create() {
   const skills = f.type === 'competences';
   const withRoles = skills && f.groupWork && f.useRoles;
   const roles = withRoles ? (f.roles.length ? f.roles : [t('grid.roleN', { n: 1 }), t('grid.roleN', { n: 2 })]) : null;
-  const names = skills && !(withRoles && f.roleGrids) && f.useCategories ? (f.categories.length ? f.categories : [t('grid.categoryN', { n: 1 })]) : null;
+  const names = !(withRoles && f.roleGrids) && f.useCategories ? (f.categories.length ? f.categories : [t('grid.categoryN', { n: 1 })]) : null;
   const g = newGrid({
     name: f.name.trim(),
     type: f.type,
@@ -225,7 +225,7 @@ async function runExport() {
         <span>{{ t('grid.groupSize') }}</span>
         <CountStepper v-model="form.groupSize" :min="2" :max="8" />
       </div>
-      <div v-if="form.type === 'competences' && !perRoleForm" class="field">
+      <div v-if="!(form.type === 'competences' && perRoleForm)" class="field">
         <span>{{ t('grid.useCategories') }}</span>
         <div class="segmented">
           <button :class="{ on: !form.useCategories }" @click="form.useCategories = false">{{ t('common.no') }}</button>
@@ -233,7 +233,7 @@ async function runExport() {
         </div>
         <span class="hint">{{ t('grids.categoriesHint') }}</span>
       </div>
-      <div v-if="form.type === 'competences' && !perRoleForm && form.useCategories" class="field">
+      <div v-if="!(form.type === 'competences' && perRoleForm) && form.useCategories" class="field">
         <span>{{ t('grids.categoryNames') }}</span>
         <div class="chips">
           <span v-for="(c, i) in form.categories" :key="c" class="chip">

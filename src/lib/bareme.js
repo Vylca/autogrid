@@ -8,6 +8,8 @@
 // Colors are worth 0 to 5 fifths of a row, levels 1 to N Nths of a criterion,
 // each rounded to the half point.
 
+import { uid } from './model.js';
+
 export const COLOR_STEPS = 5;
 export const BASE_PARTS = 4;
 export const MIN_IMPORTANCE = -3;
@@ -108,14 +110,36 @@ export function scaleInfo(grid) {
 
   if (grid.type === 'paliers') {
     const crits = grid.criteria || [];
-    const pts = info.legacy ? crits.map((c) => snapHalf(c.fixedPoints)) : splitHalf(target, crits.map(partsOf));
+    const cats = critCategoriesOf(grid);
+    if (info.legacy) {
+      crits.forEach((c) => (info.critMax[c.id] = snapHalf(c.fixedPoints)));
+    } else if (cats.length) {
+      // Categories: the target is shared between the categories, then each
+      // category between its criteria. Empty categories get nothing.
+      const filled = cats.filter((cat) => crits.some((c) => c.categoryId === cat.id));
+      const catPts = splitHalf(target, filled.map(partsOf));
+      filled.forEach((cat, i) => {
+        const list = crits.filter((c) => c.categoryId === cat.id);
+        const p = splitHalf(catPts[i], list.map(partsOf));
+        list.forEach((c, j) => (info.critMax[c.id] = p[j]));
+      });
+    } else {
+      const pts = splitHalf(target, crits.map(partsOf));
+      crits.forEach((c, i) => (info.critMax[c.id] = pts[i]));
+    }
+    for (const cat of cats) {
+      const list = crits.filter((c) => c.categoryId === cat.id);
+      info.catMax[cat.id] = list.reduce((a, c) => a + (info.critMax[c.id] || 0), 0);
+      if (!list.length) empty.push(cat.id);
+    }
     const n = (grid.levels || []).length;
-    crits.forEach((c, i) => {
-      info.critMax[c.id] = pts[i];
-      if (pts[i] === 0) zero.push(c.id);
-      else if (n > 1 && pts[i] < n * 0.5) merged.push(c.id);
+    crits.forEach((c) => {
+      const m = info.critMax[c.id] || 0;
+      info.critMax[c.id] = m;
+      if (m === 0) zero.push(c.id);
+      else if (n > 1 && m < n * 0.5) merged.push(c.id);
     });
-    info.total = pts.reduce((a, b) => a + b, 0);
+    info.total = crits.reduce((a, c) => a + info.critMax[c.id], 0);
   } else {
     const cats = categoriesOf(grid);
     if (info.legacy) {
@@ -161,6 +185,82 @@ export function scaleInfo(grid) {
 }
 
 // ---- Level grid -----------------------------------------------------------------
+
+// Categories of a level grid: [{ id, name, importance }], each criterion has a categoryId.
+export function critCategoriesOf(grid) {
+  return grid.type === 'paliers' && grid.useCategories ? grid.critCategories || [] : [];
+}
+
+// Keeps the criteria of a category next to each other, in the order of the categories.
+export function sortCriteria(grid) {
+  const cats = critCategoriesOf(grid);
+  if (!cats.length) return;
+  const first = cats[0].id;
+  for (const c of grid.criteria) if (!cats.some((cat) => cat.id === c.categoryId)) c.categoryId = first;
+  const rank = Object.fromEntries(cats.map((cat, i) => [cat.id, i]));
+  const sorted = grid.criteria.map((c, i) => ({ c, i })).sort((a, b) => rank[a.c.categoryId] - rank[b.c.categoryId] || a.i - b.i);
+  if (sorted.some((x, i) => x.i !== i)) grid.criteria.splice(0, grid.criteria.length, ...sorted.map((x) => x.c));
+}
+
+// Column headers: consecutive criteria of the same category (or, without
+// categories, of the same free "group" text from before 0.11).
+// [{ key, name, span, first, max }] max: points of the category, null without categories.
+export function critHeaderGroups(grid, info = scaleInfo(grid)) {
+  const cats = critCategoriesOf(grid);
+  const out = [];
+  for (const c of grid.criteria || []) {
+    let key = '';
+    let name = '';
+    let max = null;
+    if (cats.length) {
+      const cat = cats.find((x) => x.id === c.categoryId);
+      key = cat?.id || '';
+      name = (cat?.name || '').trim();
+      max = cat ? info.catMax[cat.id] : null;
+    } else {
+      name = (c.group || '').trim();
+      key = name;
+    }
+    const last = out[out.length - 1];
+    if (name && last && last.key === key) last.span++;
+    else out.push({ key, name, span: 1, first: c.id, max });
+  }
+  return out;
+}
+
+// Turns categories on: the old "group" texts become categories, otherwise one category.
+export function enableCritCategories(grid, defaultName) {
+  if (!Array.isArray(grid.critCategories)) grid.critCategories = [];
+  if (!grid.critCategories.length) {
+    const byName = new Map();
+    for (const c of grid.criteria) {
+      const name = (c.group || '').trim();
+      if (!byName.has(name)) {
+        const cat = { id: uid(), name, importance: 0 };
+        byName.set(name, cat);
+        grid.critCategories.push(cat);
+      }
+      c.categoryId = byName.get(name).id;
+    }
+    if (!grid.critCategories.length) grid.critCategories.push({ id: uid(), name: '', importance: 0 });
+    grid.critCategories.forEach((cat, i) => {
+      if (!cat.name) cat.name = defaultName(i + 1);
+    });
+  }
+  for (const c of grid.criteria) delete c.group;
+  grid.useCategories = true;
+  sortCriteria(grid);
+}
+
+// Turns categories off: the criteria stay, in the same order.
+export function disableCritCategories(grid) {
+  grid.useCategories = false;
+  grid.critCategories = [];
+  for (const c of grid.criteria) {
+    delete c.categoryId;
+    delete c.group;
+  }
+}
 
 export function levelSteps(grid, levelId) {
   const i = grid.levels.findIndex((l) => l.id === levelId);

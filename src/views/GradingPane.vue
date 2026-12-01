@@ -5,7 +5,7 @@ import { t, lang } from '../lib/i18n.js';
 import { sortStudents, emptyResult, SPECIAL_MARKS, acqLevel } from '../lib/model.js';
 import { gridItems, scoreStudent, itemScore, classAverage, formatNumber, studentAcquisition, markLevel } from '../lib/scoring.js';
 import AcqBadge from '../components/AcqBadge.vue';
-import { cellPoints, partialPoints, criterionMax, scaleInfo } from '../lib/bareme.js';
+import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
 import Icon from '../components/Icon.vue';
 import AcqPicker from '../components/AcqPicker.vue';
@@ -58,18 +58,19 @@ const cardColor = computed(() => {
 });
 const average = computed(() => classAverage(grid.value, props.exam.results, students.value.map((s) => s.id)));
 
-const groups = computed(() => {
-  // Group header cells for paliers grids: consecutive criteria with the same group.
-  const out = [];
-  for (const c of grid.value.criteria) {
-    const g = (c.group || '').trim();
-    const last = out[out.length - 1];
-    if (g && last && last.name === g) last.span++;
-    else out.push({ name: g, span: 1, first: c.id });
-  }
-  return out;
-});
+// Level grids: header cells of the categories (consecutive criteria of the same category).
+const groups = computed(() => (grid.value.type === 'paliers' ? critHeaderGroups(grid.value, info.value) : []));
 const hasGroups = computed(() => groups.value.some((g) => g.name));
+// Criteria under a category header.
+const inGroup = computed(() => {
+  const ids = new Set();
+  for (const g of groups.value) {
+    if (!g.name) continue;
+    const i = grid.value.criteria.findIndex((c) => c.id === g.first);
+    grid.value.criteria.slice(i, i + g.span).forEach((c) => ids.add(c.id));
+  }
+  return ids;
+});
 
 watch(currentId, (id) => {
   store.route = { ...store.route, studentId: id };
@@ -404,7 +405,9 @@ const studentComment = computed({
             <tr v-if="hasGroups">
               <th rowspan="2" class="lvl-head">{{ t('grid.level') }}</th>
               <template v-for="g in groups" :key="g.first">
-                <th v-if="g.name" :colspan="g.span" class="group-head">{{ g.name }}</th>
+                <th v-if="g.name" :colspan="g.span" class="group-head">
+                  {{ g.name }}<span v-if="g.max !== null" class="group-pts"> / {{ formatNumber(g.max, lang) }}</span>
+                </th>
                 <th
                   v-else
                   rowspan="2"
@@ -428,7 +431,7 @@ const studentComment = computed({
               <th v-if="!hasGroups" class="lvl-head">{{ t('grid.level') }}</th>
               <template v-for="c in grid.criteria" :key="c.id">
                 <th
-                  v-if="!hasGroups || (c.group || '').trim()"
+                  v-if="!hasGroups || inGroup.has(c.id)"
                   class="crit-head"
                   :class="{ focused: itemIndex[c.id] === focusIndex }"
                   :data-focused="itemIndex[c.id] === focusIndex"
@@ -809,9 +812,14 @@ const studentComment = computed({
 .group-head {
   padding: 6px 10px;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.group-pts {
+  font-weight: 600;
   color: var(--ink-2);
-  background: var(--paper);
 }
 .crit-head {
   padding: 8px 10px;
