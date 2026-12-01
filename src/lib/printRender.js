@@ -88,11 +88,11 @@ function competencesTable({ grid, result, lang, blank, info, roleId, acq }) {
   const comments = result?.comments || {};
   const items = gridItems(grid, info);
   const byId = Object.fromEntries(items.map((it) => [it.id, it]));
-  const withComments = !blank && grid.categoryComments;
-  // Group sheets keep comments by row.
-  const rowComments = usesRoles(grid) || !grid.useCategories || !!grid.groupWork;
-  // Synthetic: one line per category, its name above its description.
+  // Synthetic: one line per category, its name above its description, and a comment per line.
   const synthetic = isSynthetic(grid);
+  const withComments = !blank && (grid.categoryComments || synthetic);
+  // Group sheets keep comments by row.
+  const rowComments = usesRoles(grid) || !grid.useCategories || !!grid.groupWork || synthetic;
   let rows = '';
   for (const cat of grid.categories) {
     if (usesRoles(grid) && roleId && cat.id !== roleId) continue;

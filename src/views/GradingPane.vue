@@ -390,7 +390,15 @@ const studentComment = computed({
               />
             </div>
           </div>
-          <div v-if="grid.categoryComments && grid.useCategories" class="cat-comment">
+          <div v-if="synthetic" class="cat-comment syn-comment">
+            <input
+              class="input"
+              :placeholder="t('grading.categoryCommentFor', { name: cat.name || t('common.untitled') })"
+              :value="commentModel(cat.rows[0]?.id).get()"
+              @input="commentModel(cat.rows[0]?.id).set($event.target.value)"
+            />
+          </div>
+          <div v-else-if="grid.categoryComments && grid.useCategories" class="cat-comment">
             <input
               class="input"
               :placeholder="t('grading.categoryCommentFor', { name: cat.name || t('common.untitled') })"

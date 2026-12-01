@@ -209,6 +209,7 @@ function seed() {
   sortStudents(c5.students).slice(0, 5).forEach((s, si) => {
     const r = emptyResult();
     es.grid.categories.forEach((c, ci) => (r.marks[c.rows[0].id] = ['6', '4', '5', '3', '2', 'A'][(si + ci) % 6]));
+    if (si === 0) r.comments[es.grid.categories[0].rows[0].id] = 'Très bonne compréhension du document.';
     es.results[s.id] = r;
   });
   store.data.grids.push(syn);

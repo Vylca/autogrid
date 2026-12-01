@@ -342,7 +342,7 @@ function setRowComment(id, rowId, value) {
               <div class="picker-cell">
                 <AcqPicker compact :value="resultOf(m.studentId)?.marks?.[row.id]" @pick="(code) => { focusOn(offset + i, ri); setMark(offset + i, ri, code, true); }" />
                 <button
-                  v-if="grid.categoryComments"
+                  v-if="grid.categoryComments || synthetic"
                   class="icon-btn"
                   :class="{ has: resultOf(m.studentId)?.comments?.[row.id] }"
                   :title="t('grading.rowComment')"
@@ -352,7 +352,7 @@ function setRowComment(id, rowId, value) {
                 </button>
               </div>
               <input
-                v-if="grid.categoryComments && (openComments[m.studentId + row.id] || resultOf(m.studentId)?.comments?.[row.id])"
+                v-if="(grid.categoryComments || synthetic) && (openComments[m.studentId + row.id] || resultOf(m.studentId)?.comments?.[row.id])"
                 class="input row-comment"
                 :placeholder="t('grading.categoryCommentPlaceholder')"
                 :value="resultOf(m.studentId)?.comments?.[row.id] || ''"

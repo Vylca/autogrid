@@ -727,3 +727,17 @@ test('synthetic: switching from a detailed grid keeps the first row of each cate
   assert.equal(isSynthetic(h), false);
   assert.equal(h.categories[0].rows.length, 1);
 });
+
+test('synthetic: a comment per line, printed under the line, also when the comment option is off', () => {
+  const g = newGrid({ name: 'Bilan', type: 'competences', presetId: '5e', synthetic: true, categoryNames: ['CO', 'EE'] });
+  assert.equal(g.categoryComments, false);
+  const [r0, r1] = g.categories.map((c) => c.rows[0].id);
+  const result = { marks: { [r0]: '5', [r1]: '3' }, comments: { [r0]: 'Très bonne écoute', [r1]: '' } };
+  const html = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result, lang: 'fr' });
+  assert.match(html, /<div class="cat-comment">Très bonne écoute<\/div>/);
+  // A comment kept by category in 0.12.0 moves to its line.
+  const e = newExam({ name: 'e', classId: 'c', grid: g });
+  e.results = { a: { marks: {}, comments: { [e.grid.categories[1].id]: 'À revoir' } } };
+  migrateExam(e);
+  assert.deepEqual(e.results.a.comments, { [e.grid.categories[1].rows[0].id]: 'À revoir' });
+});

@@ -247,5 +247,17 @@ export function migrateExam(e) {
       r.comments = out;
     }
   }
+  // Synthetic grids (0.12.0): a comment kept by category moves to its line.
+  if (e.grid.type === 'competences' && e.grid.synthetic) {
+    for (const r of Object.values(e.results)) {
+      if (!r || !r.comments) continue;
+      for (const c of e.grid.categories) {
+        const rowId = c.rows[0]?.id;
+        if (!rowId || !r.comments[c.id]) continue;
+        r.comments[rowId] = r.comments[rowId] ? `${r.comments[rowId]}\n${r.comments[c.id]}` : r.comments[c.id];
+        delete r.comments[c.id];
+      }
+    }
+  }
   return e;
 }
