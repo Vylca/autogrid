@@ -12,6 +12,8 @@ import Icon from '../components/Icon.vue';
 import CompetencesEditor from './CompetencesEditor.vue';
 import PaliersEditor from './PaliersEditor.vue';
 import SyntheticEditor from './SyntheticEditor.vue';
+import { store } from '../lib/store.js';
+import { ACTIVITIES, gridActivities, examActivities, toggleActivity } from '../lib/activities.js';
 
 // exam: set when editing the grid of an assessment, so that marks follow a change of role mode.
 const props = defineProps({ grid: Object, exam: { type: Object, default: null } });
@@ -53,6 +55,12 @@ function setCategories(on) {
 }
 
 const roles = computed(() => usesRoles(props.grid));
+// Language activities. An assessment without its own shows those of its grid.
+const shownActivities = computed(() => new Set((props.exam ? examActivities(props.exam, store.data.grids) : gridActivities(props.grid)).map((a) => a.key)));
+function onActivity(key) {
+  if (!gridActivities(props.grid).length) props.grid.activities = [...shownActivities.value];
+  toggleActivity(props.grid, key);
+}
 // Synthetic: each category gets one acquisition level directly.
 const synthetic = computed(() => isSynthetic(props.grid));
 
@@ -152,6 +160,21 @@ function leaveLegacy() {
     </div>
 
     <section class="panel scale-panel">
+      <div class="acts-row">
+        <span class="acts-label">{{ t('grid.activities') }}</span>
+        <button
+          v-for="a in ACTIVITIES"
+          :key="a.key"
+          type="button"
+          class="act-toggle"
+          :class="{ on: shownActivities.has(a.key) }"
+          :style="{ '--ac': a.color }"
+          :aria-pressed="shownActivities.has(a.key)"
+          @click="onActivity(a.key)"
+        >
+          <b>{{ t('actCode.' + a.key) }}</b> {{ t('act.' + a.key) }}
+        </button>
+      </div>
       <div class="scale-top">
         <div class="field">
           <span>{{ t('grid.target') }}</span>
@@ -337,6 +360,49 @@ function leaveLegacy() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.acts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.acts-label {
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.act-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 1.5px solid color-mix(in srgb, var(--ac) 35%, var(--rule));
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.act-toggle b {
+  color: var(--ac);
+  font-weight: 800;
+}
+.act-toggle:hover {
+  border-color: var(--ac);
+}
+.act-toggle.on {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: #fff;
+}
+.act-toggle.on b {
+  color: #fff;
 }
 .content-check {
   min-height: 38px;

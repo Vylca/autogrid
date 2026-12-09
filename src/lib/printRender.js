@@ -4,6 +4,16 @@ import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } 
 import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups, isSynthetic } from './bareme.js';
 import { tFor, formatDateFor } from './i18n.js';
 import { highlightsFor, sanitizeRich, richText } from './richtext.js';
+import { gridActivities } from './activities.js';
+
+// Coloured badges of the language activities, code and full name.
+export function activityBadges(list, lang) {
+  if (!list?.length) return '';
+  const items = list
+    .map((a) => `<span class="act" style="--ac:${a.color}"><b>${esc(tFor(lang, `actCode.${a.key}`))}</b> ${esc(tFor(lang, `act.${a.key}`))}</span>`)
+    .join('');
+  return `<div class="g-acts">${items}</div>`;
+}
 
 function esc(s) {
   return String(s ?? '')
@@ -53,7 +63,7 @@ function acqHead(acq, lang) {
   return `<div class="acq-head" style="--c:${lvl.color};--tc:${lvl.text}"><span class="ah-t">${esc(tFor(lang, 'acq.average'))}</span><span class="ah-l">${esc(tFor(lang, `acq.${lvl.key}`))}</span>${dots(lvl.code)}</div>`;
 }
 
-function header({ exam, grid, student, score, lang, blank, className, info, acq }) {
+function header({ exam, grid, student, score, lang, blank, className, info, acq, activities }) {
   const title = exam ? exam.name : grid.name;
   const metaParts = [];
   if (className) metaParts.push(`<span>${esc(className)}</span>`);
@@ -78,6 +88,7 @@ function header({ exam, grid, student, score, lang, blank, className, info, acq 
   return `<div class="g-head">
     <div class="g-left">
       <div class="g-title">${esc(title || tFor(lang, 'common.untitled'))}</div>
+      ${activityBadges(activities, lang)}
       ${metaParts.length ? `<div class="g-meta">${metaParts.join('')}</div>` : ''}
     </div>
     <div class="g-right">${who}${blank || score?.status === 'offtopic' ? '' : acqHead(acq?.overall, lang)}${scoreHtml}</div>
@@ -218,12 +229,13 @@ function paliersTable({ grid, result, lang, blank, info }) {
 }
 
 // Returns the HTML for one block (one student, or a blank grid).
-export function renderGridBlock({ exam = null, grid, student = null, result = null, lang = 'fr', blank = false, className = '', roleId = undefined }) {
+// activities: [{ key, color }], by default those of the grid.
+export function renderGridBlock({ exam = null, grid, student = null, result = null, lang = 'fr', blank = false, className = '', roleId = undefined, activities = null }) {
   const info = scaleInfo(grid);
   const score = student && !blank ? scoreStudent(grid, result, roleId) : null;
   const acq = student && !blank ? studentAcquisition(grid, result, roleId) : null;
   let html = `<div class="g">`;
-  html += header({ exam, grid, student, score, lang, blank, className, info, acq });
+  html += header({ exam, grid, student, score, lang, blank, className, info, acq, activities: activities || gridActivities(grid) });
   html += grid.type === 'paliers' ? paliersTable({ grid, result, lang, blank, info }) : competencesTable({ grid, result, lang, blank, info, roleId, acq });
   if (info.total !== info.target) {
     const line =

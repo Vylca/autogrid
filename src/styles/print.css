@@ -376,6 +376,40 @@ body.bw td.mcell.sel.half {
   font-size: 7.2pt;
 }
 
+/* Language activities under the title */
+.g-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 1.6mm;
+  margin: 0.8mm 0 0.6mm;
+}
+
+.act {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1mm;
+  padding: 0.2mm 2mm;
+  border: 1.2px solid var(--ac);
+  border-radius: 3mm;
+  background: color-mix(in srgb, var(--ac) 12%, white);
+  color: color-mix(in srgb, var(--ac) 85%, black);
+  font-size: 7.8pt;
+  font-weight: 600;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.act b {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+body.bw .act {
+  border-color: #111;
+  background: none;
+  color: #111;
+}
+
 /* Formatted text: student's production and comment */
 .rich {
   font-size: 9.5pt;

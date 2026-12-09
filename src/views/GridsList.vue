@@ -6,6 +6,8 @@ import { newGrid, duplicateGrid, PLACEMENT_PRESETS, CECRL_LEVELS } from '../lib/
 import { formatNumber } from '../lib/scoring.js';
 import { scaleInfo, usesRoles, hasRoles } from '../lib/bareme.js';
 import { rolesOf } from '../lib/groups.js';
+import { gridActivities } from '../lib/activities.js';
+import ActivityBadges from '../components/ActivityBadges.vue';
 import { exportBlankGrid } from '../lib/exporter.js';
 import Icon from '../components/Icon.vue';
 import CountStepper from '../components/CountStepper.vue';
@@ -144,7 +146,10 @@ async function runExport() {
     <div v-else class="list">
       <div v-for="g in grids" :key="g.id" class="list-item clickable" @click="navigate('grid', g.id)">
         <div class="grow">
-          <div class="title">{{ g.name || t('common.untitled') }}</div>
+          <div class="title">
+            {{ g.name || t('common.untitled') }}
+            <ActivityBadges class="title-acts" :list="gridActivities(g)" small />
+          </div>
           <div class="meta">
             <span>{{ g.type === 'paliers' ? t('grids.typePaliers') : t('grids.typeCompetences') }}</span>
             <span v-for="c in counts(g)" :key="c">{{ c }}</span>
@@ -318,6 +323,10 @@ async function runExport() {
 .draft {
   display: flex;
   gap: 8px;
+}
+.title-acts {
+  margin-left: 8px;
+  vertical-align: 2px;
 }
 .tag.theme {
   display: inline-flex;

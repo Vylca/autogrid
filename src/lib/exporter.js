@@ -3,7 +3,8 @@ import { renderSummary } from './printSummary.js';
 import { roleMap, rolesOf } from './groups.js';
 import { usesRoles } from './bareme.js';
 import { sortStudents } from './model.js';
-import { toast } from './store.js';
+import { toast, store } from './store.js';
+import { examActivities } from './activities.js';
 import { t, lang } from './i18n.js';
 
 function plain(obj) {
@@ -32,8 +33,9 @@ export async function exportExamPdf(exam, cls, opts) {
   // Group work: each student gets only the rows of their role.
   const students = sortStudents(cls.students).filter((s) => wanted.has(s.id) && (!map || map[s.id]));
   if (!students.length) return null;
+  const activities = examActivities(exam, store.data.grids);
   const block = (s) =>
-    renderGridBlock({ exam, grid: exam.grid, student: s, result: exam.results[s.id], lang: l, className: cls.name, roleId: usesRoles(exam.grid) ? map?.[s.id]?.roleId : undefined });
+    renderGridBlock({ exam, grid: exam.grid, student: s, result: exam.results[s.id], lang: l, className: cls.name, roleId: usesRoles(exam.grid) ? map?.[s.id]?.roleId : undefined, activities });
   const base = {
     orientation: opts.orientation,
     color: opts.color,
@@ -48,7 +50,7 @@ export async function exportExamPdf(exam, cls, opts) {
       kind: 'single',
       layout: 'flow',
       defaultName: `${exam.name || t('common.untitled')} - ${cls.name} - ${t('export.summary')}`,
-      documents: [{ blocks: [renderSummary({ exam, cls, students, lang: l })] }],
+      documents: [{ blocks: [renderSummary({ exam, cls, students, lang: l, activities })] }],
     };
   } else if (opts.layout === 'perStudent') {
     req = {

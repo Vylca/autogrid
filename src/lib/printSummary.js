@@ -5,7 +5,8 @@ import { scaleInfo, usesRoles, hasRoles } from './bareme.js';
 import { gridItems, itemScore, formatNumber, studentAcquisition, meanAcquisition, acquisitionOf, roundTo, markLevel } from './scoring.js';
 import { examScore, examAverage, roleMap, rolesOf } from './groups.js';
 import { acqLevel, SPECIAL_MARKS } from './model.js';
-import { acqCell, dots } from './printRender.js';
+import { acqCell, dots, activityBadges } from './printRender.js';
+import { gridActivities } from './activities.js';
 import { tFor, formatDateFor } from './i18n.js';
 
 function esc(s) {
@@ -88,7 +89,7 @@ function levelName(grid, mark) {
   return grid.levels.find((l) => l.id === mark)?.level || '';
 }
 
-export function renderSummary({ exam, cls, students, lang }) {
+export function renderSummary({ exam, cls, students, lang, activities = null }) {
   const T = (k, p) => tFor(lang, k, p);
   const fmt = (v, d = 2) => formatNumber(v, lang, d);
   const grid = exam.grid;
@@ -248,6 +249,7 @@ export function renderSummary({ exam, cls, students, lang }) {
     <div class="g-head">
       <div class="g-left">
         <div class="g-title">${esc(T('print.summaryTitle', { name: exam.name || T('common.untitled') }))}</div>
+        ${activityBadges(activities || gridActivities(exam.grid), lang)}
         <div class="g-meta">${meta}</div>
       </div>
     </div>

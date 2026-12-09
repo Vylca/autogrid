@@ -776,3 +776,27 @@ test('printed sheet: the production with its legend, the formatted comment', () 
   g.studentContent = false;
   assert.doesNotMatch(renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result, lang: 'fr' }), /class="content"/);
 });
+
+import { ACTIVITIES, gridActivities, examActivities, toggleActivity } from '../src/lib/activities.js';
+
+test('language activities: chosen on the grid, shown on the sheet, in a fixed order', () => {
+  const g = newGrid({ name: 'Tâche finale', type: 'competences', presetId: '3e' });
+  assert.deepEqual(gridActivities(g), []);
+  toggleActivity(g, 'EE');
+  toggleActivity(g, 'CO');
+  assert.deepEqual(g.activities, ['CO', 'EE']);
+  toggleActivity(g, 'EE');
+  assert.deepEqual(g.activities, ['CO']);
+  toggleActivity(g, 'XX');
+  assert.deepEqual(g.activities, ['CO']);
+  // Colours: all different, none of the acquisition colours.
+  assert.equal(new Set(ACTIVITIES.map((a) => a.color)).size, ACTIVITIES.length);
+  // An assessment without its own activities shows those of its grid.
+  const e = newExam({ name: 'e', classId: 'c', grid: newGrid({ name: 'x', type: 'competences', presetId: '3e' }) });
+  e.sourceGridId = g.id;
+  assert.deepEqual(examActivities(e, [g]).map((a) => a.key), ['CO']);
+  toggleActivity(e.grid, 'EOI');
+  assert.deepEqual(examActivities(e, [g]).map((a) => a.key), ['EOI']);
+  const html = renderGridBlock({ grid: g, blank: true, lang: 'fr' });
+  assert.match(html, /<span class="act" style="--ac:#1d5fd6"><b>CO<\/b> Compréhension de l&#39;oral<\/span>|<span class="act" style="--ac:#1d5fd6"><b>CO<\/b> Compréhension de l'oral<\/span>/);
+});

@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { store, navigate, findExam, findClass } from '../lib/store.js';
+import { examActivities } from '../lib/activities.js';
+import ActivityBadges from '../components/ActivityBadges.vue';
 import { t } from '../lib/i18n.js';
 import Icon from '../components/Icon.vue';
 import GradingPane from './GradingPane.vue';
@@ -34,6 +36,7 @@ function remove() {
     <div class="page-head">
       <div class="grow">
         <input v-model="exam.name" class="input title-input" :placeholder="t('common.untitled')" />
+        <ActivityBadges class="exam-acts" :list="examActivities(exam, store.data.grids)" names />
         <div class="exam-meta">
           <label class="field inline">
             <span>{{ t('exams.class') }}</span>
@@ -78,6 +81,9 @@ function remove() {
 </template>
 
 <style scoped>
+.exam-acts {
+  margin: 2px 0 8px;
+}
 .page-head .grow {
   flex: 1;
   min-width: 0;

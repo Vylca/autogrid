@@ -7,6 +7,8 @@ import { formatNumber } from '../lib/scoring.js';
 import { examScore, examAverage, roleMap } from '../lib/groups.js';
 import { scaleInfo } from '../lib/bareme.js';
 import { GROUP_BY, groupExams, examThemes } from '../lib/organize.js';
+import { examActivities } from '../lib/activities.js';
+import ActivityBadges from '../components/ActivityBadges.vue';
 import Icon from '../components/Icon.vue';
 import Modal from '../components/Modal.vue';
 
@@ -115,7 +117,10 @@ function create() {
     <div class="list">
       <div v-for="exam in g.exams" :key="exam.id" class="list-item clickable" @click="navigate('exam', exam.id, { tab: 'grading' })">
         <div class="grow">
-          <div class="title">{{ exam.name || t('common.untitled') }}</div>
+          <div class="title">
+            {{ exam.name || t('common.untitled') }}
+            <ActivityBadges class="title-acts" :list="examActivities(exam, store.data.grids)" small />
+          </div>
           <div class="meta">
             <span>{{ stats(exam).cls?.name || t('exams.noClass') }}</span>
             <span>{{ formatDate(exam.date) }}</span>
@@ -172,6 +177,10 @@ function create() {
 </template>
 
 <style scoped>
+.title-acts {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
 .organize {
   display: flex;
   flex-wrap: wrap;

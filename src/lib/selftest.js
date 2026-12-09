@@ -176,6 +176,9 @@ function seed() {
   const sr = newGrid({ name: 'Débat à deux voix', type: 'competences', presetId: '3e', roleNames: ['Pour', 'Contre'], categoryNames: ['Langue', 'Interaction'] });
 
   comp.themes = ['Heroes'];
+  // Language activities: on the templates, after the assessments were made.
+  comp.activities = ['EOI'];
+  pal.activities = ['EO', 'EOI'];
   pal.themes = ['Street art', 'Heroes'];
   gw.themes = ['Monsters'];
   store.data.grids.push(comp, plain, pal, gw, duo, sr);
@@ -211,6 +214,7 @@ function seed() {
   syn.categories[0].rows[0].descriptor = 'Comprendre les points essentiels d’un message oral court sur un héros.';
   syn.categories[1].rows[0].descriptor = 'Présenter son héros en quelques phrases simples.';
   syn.categories[1].importance = 2;
+  syn.activities = ['CO', 'CE', 'EO', 'EE'];
   const es = newExam({ name: 'Bilan Heroes', date: '2026-12-01', classId: c5.id, grid: syn });
   sortStudents(c5.students).slice(0, 5).forEach((s, si) => {
     const r = emptyResult();
