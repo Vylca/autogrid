@@ -1,7 +1,7 @@
 {
   "name": "autogrid",
   "productName": "AutoGrid",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "Grilles d'évaluation CECRL et correction rapide",
   "author": "Vylca",
   "license": "UNLICENSED",
@@ -19,6 +19,11 @@
   "devDependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@fontsource-variable/public-sans": "^5.3.0",
+    "@tiptap/core": "2.27.3",
+    "@tiptap/extension-underline": "2.27.3",
+    "@tiptap/pm": "2.27.3",
+    "@tiptap/starter-kit": "2.27.3",
+    "@tiptap/vue-3": "2.27.3",
     "@vitejs/plugin-vue": "^6.0.10",
     "electron": "^38.8.6",
     "electron-builder": "^26.15.3",

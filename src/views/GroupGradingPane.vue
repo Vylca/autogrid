@@ -9,6 +9,8 @@ import AcqBadge from '../components/AcqBadge.vue';
 import { groupMembers, roleMap, examScore, examAverage, rolesOf } from '../lib/groups.js';
 import Icon from '../components/Icon.vue';
 import Adjustments from '../components/Adjustments.vue';
+import RichText from '../components/RichText.vue';
+import { highlightsFor } from '../lib/richtext.js';
 import AcqPicker from '../components/AcqPicker.vue';
 
 const props = defineProps({ exam: Object, cls: Object });
@@ -193,7 +195,7 @@ function moveRow(d) {
 
 function onKey(e) {
   const tag = e.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
     if (e.key === 'Escape') e.target.blur();
     return;
   }
@@ -243,6 +245,12 @@ function memberStatus(id) {
 
 function setComment(id, value) {
   ensureResult(id).comment = value;
+}
+
+// Student's production, written down by the teacher and highlighted.
+const highlightKinds = computed(() => highlightsFor(grid.value).map((h) => h.key));
+function setContent(id, value) {
+  ensureResult(id).content = value;
 }
 
 function setRowComment(id, rowId, value) {
@@ -361,14 +369,25 @@ function setRowComment(id, rowId, value) {
               />
             </div>
             </template>
+            <div v-if="grid.studentContent" class="gsheet-content">
+              <RichText
+                compact
+                :highlights="highlightKinds"
+                :min-height="90"
+                :placeholder="t('grading.contentPlaceholder')"
+                :model-value="resultOf(m.studentId)?.content || ''"
+                @update:model-value="(v) => setContent(m.studentId, v)"
+              />
+            </div>
             <footer class="gsheet-foot">
-              <textarea
-                class="input"
-                rows="2"
+              <RichText
+                class="foot-comment"
+                compact
+                :min-height="44"
                 :placeholder="t('grading.commentPlaceholder')"
-                :value="resultOf(m.studentId)?.comment || ''"
-                @input="setComment(m.studentId, $event.target.value)"
-              ></textarea>
+                :model-value="resultOf(m.studentId)?.comment || ''"
+                @update:model-value="(v) => setComment(m.studentId, v)"
+              />
               <div class="foot-btns">
                 <button class="btn small" @click.stop="toggleAbsent(m)">{{ t('grading.markAbsent') }}</button>
                 <button class="btn small" :class="{ toggled: resultOf(m.studentId)?.offTopic }" :aria-pressed="!!resultOf(m.studentId)?.offTopic" @click.stop="toggleOffTopic(m)">{{ t('grading.offTopic') }}</button>
@@ -711,6 +730,13 @@ function setRowComment(id, rowId, value) {
 }
 .gsheet-foot textarea {
   font-size: 13.5px;
+}
+.foot-comment {
+  flex: 1;
+  min-width: 0;
+}
+.gsheet-content {
+  padding: 10px 10px 0;
 }
 .foot-btns {
   display: flex;

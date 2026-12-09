@@ -102,6 +102,12 @@ function seed() {
     e3.grid.criteria.forEach((c) => (e3.results[first3.id].marks[c.id] = lv[1]));
   }
   e3.results[first3.id].partial = { [e3.grid.criteria[1].id]: true };
+  // Oral production written down and highlighted, formatted comment.
+  e3.grid.studentContent = true;
+  e3.grid.contentMode = 'oral';
+  e3.results[first3.id].content =
+    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="grammar">go</mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>.</p>';
+  e3.results[first3.id].comment = '<p><strong>Très bon débat</strong>, des arguments clairs.</p><ul><li>Revoir le prétérit</li><li>Attention à la prononciation</li></ul>';
   // Second student: off topic, 0 whatever the levels.
   const second3 = sortStudents(c3.students)[1];
   if (!e3.results[second3.id]) e3.results[second3.id] = emptyResult();
@@ -285,6 +291,9 @@ export async function runSelftest(info) {
   await shot('03b-grading-paliers-partial');
   document.querySelector('.adjustments')?.scrollIntoView({ block: 'center' });
   await shot('03c-grading-adjustments');
+  document.querySelector('.student-content')?.scrollIntoView({ block: 'start' });
+  await wait(150);
+  await shot('03f-grading-content');
   const partialOn = !!d.e3.results[firstId]?.partial?.[crit0];
   press('p');
   await wait(100);

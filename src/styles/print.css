@@ -376,6 +376,96 @@ body.bw td.mcell.sel.half {
   font-size: 7.2pt;
 }
 
+/* Formatted text: student's production and comment */
+.rich {
+  font-size: 9.5pt;
+  line-height: 1.55;
+}
+
+.rich p {
+  margin: 0 0 0.6mm;
+}
+
+.rich ul,
+.rich ol {
+  margin: 0 0 0.6mm;
+  padding-left: 5mm;
+}
+
+.comment .rich {
+  display: inline-block;
+  vertical-align: top;
+  margin-left: 1mm;
+}
+
+.content {
+  margin-top: 2mm;
+  padding: 1.6mm 2.4mm 2mm;
+  border: 1px solid #b9bfcc;
+  border-radius: 1.2mm;
+}
+
+.content-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1mm 3mm;
+  margin-bottom: 1mm;
+}
+
+.content .legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1mm 2.4mm;
+  font-size: 7.8pt;
+}
+
+mark[data-hl] {
+  padding: 0.1mm 0.3mm;
+  border-radius: 0.6mm;
+  color: inherit;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+mark[data-hl='spelling'] {
+  background: #fde68a;
+}
+
+mark[data-hl='grammar'] {
+  background: #bbf7d0;
+}
+
+mark[data-hl='coherence'] {
+  background: #fecaca;
+}
+
+mark[data-hl='pronunciation'] {
+  background: #e9d5ff;
+}
+
+/* Black and white: a different underline for each kind */
+body.bw mark[data-hl] {
+  background: none;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.4px;
+  text-underline-offset: 2px;
+  text-decoration-color: #111;
+}
+
+body.bw mark[data-hl='grammar'] {
+  text-decoration-style: double;
+}
+
+body.bw mark[data-hl='coherence'] {
+  text-decoration-style: wavy;
+}
+
+body.bw mark[data-hl='pronunciation'] {
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+}
+
 /* Synthetic grid: category name on each line */
 .syn-name {
   font-weight: 800;

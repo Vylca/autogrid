@@ -222,6 +222,8 @@ export function migrateGrid(g, { legacy = false } = {}) {
   if (!Array.isArray(g.themes)) g.themes = [];
   if (!Array.isArray(g.critCategories)) g.critCategories = [];
   if (g.synthetic === undefined) g.synthetic = false;
+  if (g.studentContent === undefined) g.studentContent = false;
+  if (g.contentMode !== 'oral') g.contentMode = 'written';
   return g;
 }
 

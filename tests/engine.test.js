@@ -741,3 +741,38 @@ test('synthetic: a comment per line, printed under the line, also when the comme
   migrateExam(e);
   assert.deepEqual(e.results.a.comments, { [e.grid.categories[1].rows[0].id]: 'À revoir' });
 });
+
+import { sanitizeRich, toHtml, highlightsFor, richText, usedHighlights } from '../src/lib/richtext.js';
+
+test('formatted text: plain comments, allowed tags only, highlights by kind', () => {
+  assert.equal(toHtml('Bien.\nContinue <3'), '<p>Bien.</p><p>Continue &lt;3</p>');
+  assert.equal(toHtml('<p>déjà</p>'), '<p>déjà</p>');
+  assert.equal(
+    sanitizeRich('<p class="x" onclick="y"><strong>Good</strong> <mark data-hl="grammar" style="color:red">he go</mark> <mark data-hl="evil">x</mark><script>alert(1)</script></p>'),
+    '<p><strong>Good</strong> <mark data-hl="grammar">he go</mark> <mark>x</mark>alert(1)</p>',
+  );
+  assert.equal(richText('<p></p>'), '');
+  assert.deepEqual([...usedHighlights('<mark data-hl="spelling">a</mark><mark data-hl="grammar">b</mark>')], ['spelling', 'grammar']);
+  const g = newGrid({ name: 'x', type: 'paliers', presetId: '3e' });
+  assert.deepEqual(highlightsFor(g), []);
+  g.studentContent = true;
+  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence']);
+  g.contentMode = 'oral';
+  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence', 'pronunciation']);
+});
+
+test('printed sheet: the production with its legend, the formatted comment', () => {
+  const g = newGrid({ name: 'Oral', type: 'competences', presetId: '3e' });
+  g.studentContent = true;
+  g.contentMode = 'oral';
+  const result = { marks: {}, content: '<p>I <mark data-hl="grammar">has</mark> a <mark data-hl="pronunciation">dog</mark>.</p>', comment: 'Bon travail.\n<b>Attention</b>' };
+  const html = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result, lang: 'fr' });
+  assert.match(html, /<div class="content">/);
+  assert.match(html, /<mark data-hl="pronunciation">Prononciation<\/mark>/);
+  assert.match(html, /<mark data-hl="grammar">has<\/mark>/);
+  // An old plain comment stays as text.
+  assert.match(html, /<div class="rich"><p>Bon travail\.<\/p><p>&lt;b&gt;Attention&lt;\/b&gt;<\/p><\/div>/);
+  // Option off: nothing printed for the production.
+  g.studentContent = false;
+  assert.doesNotMatch(renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result, lang: 'fr' }), /class="content"/);
+});

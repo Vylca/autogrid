@@ -186,6 +186,20 @@ function leaveLegacy() {
           <span>{{ t('grid.groupSize') }}</span>
           <CountStepper v-model="props.grid.groupSize" :min="2" :max="8" />
         </div>
+        <div class="field">
+          <span>{{ t('grid.studentContent') }}</span>
+          <label class="checkbox content-check">
+            <input v-model="props.grid.studentContent" type="checkbox" />
+            {{ t('grid.studentContentLabel') }}
+          </label>
+        </div>
+        <div v-if="props.grid.studentContent" class="field">
+          <span>{{ t('grid.contentMode') }}</span>
+          <div class="segmented">
+            <button :class="{ on: props.grid.contentMode !== 'oral' }" @click="props.grid.contentMode = 'written'">{{ t('grid.contentWritten') }}</button>
+            <button :class="{ on: props.grid.contentMode === 'oral' }" @click="props.grid.contentMode = 'oral'">{{ t('grid.contentOral') }}</button>
+          </div>
+        </div>
         <div v-if="!isPal && !roles" class="field">
           <span>{{ t('grid.format') }}</span>
           <div class="segmented">
@@ -323,6 +337,10 @@ function leaveLegacy() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.content-check {
+  min-height: 38px;
+  font-weight: 600;
 }
 .advanced {
   margin-top: 14px;

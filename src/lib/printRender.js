@@ -3,6 +3,7 @@ import { ACQ_LEVELS, SPECIAL_MARKS, acqLevel } from './model.js';
 import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } from './scoring.js';
 import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups, isSynthetic } from './bareme.js';
 import { tFor, formatDateFor } from './i18n.js';
+import { highlightsFor, sanitizeRich, richText } from './richtext.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -242,8 +243,15 @@ export function renderGridBlock({ exam = null, grid, student = null, result = nu
     const base = tFor(lang, 'print.gridScore', { score: formatNumber(score.base, lang), max: formatNumber(info.target, lang) });
     html += `<div class="adjust"><span class="c-label">${esc(tFor(lang, 'grading.adjustments'))}</span> <span class="adj-base">${esc(base)}</span><ul>${lines}</ul></div>`;
   }
-  if (!blank && result?.comment) {
-    html += `<div class="comment"><span class="c-label">${esc(tFor(lang, 'print.comment'))}</span> ${nl2br(result.comment)}</div>`;
+  // Student's production, with the meaning of each highlight colour.
+  if (!blank && grid.studentContent && richText(result?.content)) {
+    const legend = highlightsFor(grid)
+      .map((h) => `<mark data-hl="${h.key}">${esc(tFor(lang, `rich.hl.${h.key}`))}</mark>`)
+      .join('');
+    html += `<div class="content"><div class="content-head"><span class="c-label">${esc(tFor(lang, 'print.content'))}</span><span class="legend">${legend}</span></div><div class="rich">${sanitizeRich(result.content)}</div></div>`;
+  }
+  if (!blank && richText(result?.comment)) {
+    html += `<div class="comment"><span class="c-label">${esc(tFor(lang, 'print.comment'))}</span><div class="rich">${sanitizeRich(result.comment)}</div></div>`;
   }
   html += '</div>';
   return html;

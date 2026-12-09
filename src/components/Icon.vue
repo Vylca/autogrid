@@ -8,6 +8,7 @@ const paths = {
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
   alert: 'M12 4l9 16H3zM12 10v4M12 17.5h.01',
   x: 'M6 6l12 12M18 6L6 18',
+  list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
   check: 'M5 12.5l4.5 4.5L19 7',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',

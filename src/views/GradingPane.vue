@@ -7,6 +7,8 @@ import { gridItems, scoreStudent, itemScore, classAverage, formatNumber, student
 import AcqBadge from '../components/AcqBadge.vue';
 import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups, isSynthetic } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
+import RichText from '../components/RichText.vue';
+import { highlightsFor } from '../lib/richtext.js';
 import Icon from '../components/Icon.vue';
 import AcqPicker from '../components/AcqPicker.vue';
 
@@ -188,7 +190,7 @@ function digit(n) {
 
 function onKey(e) {
   const tag = e.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
     if (e.key === 'Escape') e.target.blur();
     return;
   }
@@ -275,6 +277,15 @@ const commentModel = (itemId) => ({
     else delete r.comments[itemId];
   },
 });
+
+// Student's production, written down by the teacher and highlighted.
+const studentContent = computed({
+  get: () => result.value?.content || '',
+  set: (v) => {
+    ensureResult().content = v;
+  },
+});
+const highlightKinds = computed(() => highlightsFor(grid.value).map((h) => h.key));
 
 const studentComment = computed({
   get: () => result.value?.comment || '',
@@ -493,10 +504,14 @@ const studentComment = computed({
         </div>
       </div>
 
-      <label class="field student-comment">
+      <div v-if="grid.studentContent" class="field student-content">
+        <span>{{ t('grading.content') }}</span>
+        <RichText v-model="studentContent" :highlights="highlightKinds" :placeholder="t('grading.contentPlaceholder')" :min-height="140" />
+      </div>
+      <div class="field student-comment">
         <span>{{ t('grading.comment') }}</span>
-        <textarea v-model="studentComment" class="input" rows="2" :placeholder="t('grading.commentPlaceholder')"></textarea>
-      </label>
+        <RichText v-model="studentComment" :placeholder="t('grading.commentPlaceholder')" :min-height="56" />
+      </div>
       <Adjustments class="adjustments" :result="result" :ensure="ensureResult" :max="info.target" />
 
       <footer class="keys">
@@ -963,7 +978,8 @@ const studentComment = computed({
   margin-top: 14px;
 }
 
-.student-comment {
+.student-comment,
+.student-content {
   margin-top: 16px;
 }
 .adjustments {
