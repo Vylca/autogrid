@@ -1,5 +1,6 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles/print.css';
+import './styles/highlights.css';
 
 const MM = 96 / 25.4;
 const MARGIN_MM = 10;

@@ -106,7 +106,7 @@ function seed() {
   e3.grid.studentContent = true;
   e3.grid.contentMode = 'oral';
   e3.results[first3.id].content =
-    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="grammar">go</mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>.</p>';
+    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>.</p>';
   e3.results[first3.id].comment = '<p><strong>Très bon débat</strong>, des arguments clairs.</p><ul><li>Revoir le prétérit</li><li>Attention à la prononciation</li></ul>';
   // Second student: off topic, 0 whatever the levels.
   const second3 = sortStudents(c3.students)[1];
@@ -355,6 +355,27 @@ export async function runSelftest(info) {
   document.querySelector('.student-content')?.scrollIntoView({ block: 'start' });
   await wait(150);
   await shot('03f-grading-content');
+  // Overlap: "museom" is spelling, add grammar on top with the toolbar.
+  const area = document.querySelector('.student-content .rt-area');
+  const walker = area ? document.createTreeWalker(area, NodeFilter.SHOW_TEXT) : null;
+  let node = walker?.nextNode();
+  while (node && !node.textContent.includes('museom')) node = walker.nextNode();
+  if (node) {
+    area.focus();
+    const i = node.textContent.indexOf('museom');
+    const range = document.createRange();
+    range.setStart(node, i);
+    range.setEnd(node, i + 6);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    await wait(150);
+    document.querySelectorAll('.student-content .rt-hl')[1]?.click();
+    await wait(150);
+  }
+  await shot('03f2-grading-content-overlap');
+  await window.api.selftestLog('overlap', { content: d.e3.results[firstId].content });
   const partialOn = !!d.e3.results[firstId]?.partial?.[crit0];
   press('p');
   await wait(100);

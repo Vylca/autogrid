@@ -1,0 +1,60 @@
+/* Coloured highlights of the student's production, in the app and in print.
+   Several kinds on the same words are nested marks: stripes of both colours. */
+mark[data-hl] {
+  padding: 0.05em 0;
+  border-radius: 2px;
+  color: inherit;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+mark[data-hl='spelling'] {
+  background: #fde68a;
+}
+
+mark[data-hl='grammar'] {
+  background: #bbf7d0;
+}
+
+mark[data-hl='coherence'] {
+  background: #fecaca;
+}
+
+mark[data-hl='pronunciation'] {
+  background: #e9d5ff;
+}
+
+mark[data-hl='spelling'] mark[data-hl='grammar'],
+mark[data-hl='grammar'] mark[data-hl='spelling'] {
+  background: repeating-linear-gradient(135deg, #fde68a 0 5px, #bbf7d0 5px 10px);
+}
+
+mark[data-hl='spelling'] mark[data-hl='coherence'],
+mark[data-hl='coherence'] mark[data-hl='spelling'] {
+  background: repeating-linear-gradient(135deg, #fde68a 0 5px, #fecaca 5px 10px);
+}
+
+mark[data-hl='spelling'] mark[data-hl='pronunciation'],
+mark[data-hl='pronunciation'] mark[data-hl='spelling'] {
+  background: repeating-linear-gradient(135deg, #fde68a 0 5px, #e9d5ff 5px 10px);
+}
+
+mark[data-hl='grammar'] mark[data-hl='coherence'],
+mark[data-hl='coherence'] mark[data-hl='grammar'] {
+  background: repeating-linear-gradient(135deg, #bbf7d0 0 5px, #fecaca 5px 10px);
+}
+
+mark[data-hl='grammar'] mark[data-hl='pronunciation'],
+mark[data-hl='pronunciation'] mark[data-hl='grammar'] {
+  background: repeating-linear-gradient(135deg, #bbf7d0 0 5px, #e9d5ff 5px 10px);
+}
+
+mark[data-hl='coherence'] mark[data-hl='pronunciation'],
+mark[data-hl='pronunciation'] mark[data-hl='coherence'] {
+  background: repeating-linear-gradient(135deg, #fecaca 0 5px, #e9d5ff 5px 10px);
+}
+
+/* Three kinds or more: the stripes of the two innermost, with a dark outline. */
+mark[data-hl] mark[data-hl] mark[data-hl] {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}

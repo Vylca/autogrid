@@ -835,3 +835,9 @@ test('organize: terms, class colours, progress and filters', () => {
   const groups = groupExams([e, e2], 'term', { classes: ctx.classes, grids: [g], labels: { term: (x) => `T${x.term}` } });
   assert.deepEqual(groups.map((x) => x.label), ['T2', 'T1']);
 });
+
+test('formatted text: several highlights on the same words stay nested', () => {
+  const html = '<p>I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> there.</p>';
+  assert.equal(sanitizeRich(html), html);
+  assert.deepEqual([...usedHighlights(html)].sort(), ['grammar', 'spelling']);
+});

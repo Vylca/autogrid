@@ -454,30 +454,6 @@ body.bw .act {
   font-size: 7.8pt;
 }
 
-mark[data-hl] {
-  padding: 0.1mm 0.3mm;
-  border-radius: 0.6mm;
-  color: inherit;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-mark[data-hl='spelling'] {
-  background: #fde68a;
-}
-
-mark[data-hl='grammar'] {
-  background: #bbf7d0;
-}
-
-mark[data-hl='coherence'] {
-  background: #fecaca;
-}
-
-mark[data-hl='pronunciation'] {
-  background: #e9d5ff;
-}
-
 /* Black and white: a different underline for each kind */
 body.bw mark[data-hl] {
   background: none;
@@ -498,6 +474,17 @@ body.bw mark[data-hl='coherence'] {
 body.bw mark[data-hl='pronunciation'] {
   text-decoration-style: dotted;
   text-decoration-thickness: 2px;
+}
+
+/* Several kinds on the same words: the underlines are stacked. */
+body.bw mark[data-hl] mark[data-hl] {
+  background: none;
+  text-underline-offset: 5px;
+}
+
+body.bw mark[data-hl] mark[data-hl] mark[data-hl] {
+  box-shadow: none;
+  text-underline-offset: 8px;
 }
 
 /* Synthetic grid: category name on each line */

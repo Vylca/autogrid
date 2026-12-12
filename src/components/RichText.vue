@@ -20,33 +20,25 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue']);
 
-// Coloured highlight with its kind: <mark data-hl="grammar">.
-const Highlight = Mark.create({
-  name: 'hl',
-  addAttributes() {
-    return {
-      kind: {
-        default: 'spelling',
-        parseHTML: (el) => el.getAttribute('data-hl'),
-        renderHTML: (attrs) => ({ 'data-hl': attrs.kind }),
-      },
-    };
-  },
-  parseHTML() {
-    return [{ tag: 'mark[data-hl]' }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ['mark', mergeAttributes(HTMLAttributes), 0];
-  },
-  addKeyboardShortcuts() {
-    // Alt+1 to Alt+4: the highlights, in the order of the toolbar.
-    const out = {};
-    HIGHLIGHTS.forEach((h, i) => {
-      out[`Alt-${i + 1}`] = () => (props.highlights.includes(h.key) ? toggleHighlight(h.key) : false);
-    });
-    return out;
-  },
-});
+// One mark per kind of highlight, <mark data-hl="grammar">, so that several
+// kinds can be put on the same words (nested marks, shown as stripes).
+// Alt+1 to Alt+4: the highlights, in the order of the toolbar.
+const markName = (kind) => `hl_${kind}`;
+const highlightMarks = HIGHLIGHTS.map((h, i) =>
+  Mark.create({
+    name: markName(h.key),
+    inclusive: false,
+    parseHTML() {
+      return [{ tag: `mark[data-hl="${h.key}"]` }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ['mark', mergeAttributes(HTMLAttributes, { 'data-hl': h.key }), 0];
+    },
+    addKeyboardShortcuts() {
+      return { [`Alt-${i + 1}`]: () => (props.highlights.includes(h.key) ? toggleHighlight(h.key) : false) };
+    },
+  }),
+);
 
 function current() {
   const html = editor.value?.getHTML() || '';
@@ -58,7 +50,7 @@ const editor = useEditor({
   extensions: [
     StarterKit.configure({ heading: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false }),
     Underline,
-    Highlight,
+    ...highlightMarks,
   ],
   editorProps: { attributes: { class: 'rt-area', spellcheck: 'false' } },
   onUpdate: () => emit('update:modelValue', current()),
@@ -75,11 +67,11 @@ watch(
 
 onBeforeUnmount(() => editor.value?.destroy());
 
+// Adds this kind to the selection, over the others, or takes it off.
 function toggleHighlight(kind) {
   const ed = editor.value;
   if (!ed) return false;
-  if (ed.isActive('hl', { kind })) ed.chain().focus().unsetMark('hl').run();
-  else ed.chain().focus().setMark('hl', { kind }).run();
+  ed.chain().focus().toggleMark(markName(kind)).run();
   return true;
 }
 
@@ -90,7 +82,10 @@ function run(name) {
   else if (name === 'italic') c.toggleItalic().run();
   else if (name === 'underline') c.toggleUnderline().run();
   else if (name === 'bullet') c.toggleBulletList().run();
-  else if (name === 'clear') c.unsetMark('hl').run();
+  else if (name === 'clear') {
+    for (const h of HIGHLIGHTS) c.unsetMark(markName(h.key));
+    c.run();
+  }
 }
 
 const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key));
@@ -110,9 +105,9 @@ const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key))
           :key="h.key"
           type="button"
           class="rt-hl"
-          :class="{ on: editor?.isActive('hl', { kind: h.key }) }"
+          :class="{ on: editor?.isActive(markName(h.key)) }"
           :style="{ '--hl': h.color, '--hb': h.border }"
-          :title="`${t('rich.hl.' + h.key)} (Alt+${HIGHLIGHTS.indexOf(h) + 1})`"
+          :title="`${t('rich.hl.' + h.key)} (Alt+${HIGHLIGHTS.indexOf(h) + 1}). ${t('rich.hlOverlap')}`"
           @mousedown.prevent
           @click="toggleHighlight(h.key)"
         >
@@ -238,23 +233,6 @@ const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key))
 .rt-body :deep(ol) {
   margin: 0 0 4px;
   padding-left: 22px;
-}
-.rt-body :deep(mark) {
-  padding: 1px 0;
-  border-radius: 2px;
-  color: inherit;
-}
-.rt-body :deep(mark[data-hl='spelling']) {
-  background: #fde68a;
-}
-.rt-body :deep(mark[data-hl='grammar']) {
-  background: #bbf7d0;
-}
-.rt-body :deep(mark[data-hl='coherence']) {
-  background: #fecaca;
-}
-.rt-body :deep(mark[data-hl='pronunciation']) {
-  background: #e9d5ff;
 }
 .compact .rt-body {
   padding: 6px 9px;
