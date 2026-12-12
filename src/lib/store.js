@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue';
 import { emptyData, DATA_VERSION } from './model.js';
 import { migrateGrid, migrateExam } from './migrate.js';
+import { ensureClassColors } from './organize.js';
 
 export const store = reactive({
   ready: false,
@@ -21,6 +22,7 @@ function migrate(d) {
   data.exams = Array.isArray(d.exams) ? d.exams : [];
   data.grids.forEach((g) => migrateGrid(g));
   data.exams.forEach(migrateExam);
+  ensureClassColors(data.classes);
   data.version = DATA_VERSION;
   return data;
 }
@@ -79,6 +81,8 @@ export async function initStore() {
   // A file that could not be read is never overwritten automatically.
   if (!store.loadError) {
     watch(() => store.data, scheduleSave, { deep: true });
+    // New classes get a colour.
+    watch(() => store.data.classes.length, () => ensureClassColors(store.data.classes));
     window.addEventListener('beforeunload', flushSave);
   }
 }

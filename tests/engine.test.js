@@ -800,3 +800,37 @@ test('language activities: chosen on the grid, shown on the sheet, in a fixed or
   const html = renderGridBlock({ grid: g, blank: true, lang: 'fr' });
   assert.match(html, /<span class="act" style="--ac:#1d5fd6"><b>CO<\/b> Compréhension de l&#39;oral<\/span>|<span class="act" style="--ac:#1d5fd6"><b>CO<\/b> Compréhension de l'oral<\/span>/);
 });
+
+import { termOf, ensureClassColors, CLASS_COLORS, examProgress, filterExams, emptyFilters, activeFilterCount } from '../src/lib/organize.js';
+
+test('organize: terms, class colours, progress and filters', () => {
+  assert.deepEqual([termOf('2026-09-01'), termOf('2026-11-30'), termOf('2026-12-12'), termOf('2027-02-28'), termOf('2027-03-01'), termOf('2027-07-04')].map((x) => x.key), ['2026-1', '2026-1', '2026-2', '2026-2', '2026-3', '2026-3']);
+  assert.equal(termOf(''), null);
+  const classes = [{ id: 'b', name: '5B', students: [] }, { id: 'a', name: '3C', students: [], color: CLASS_COLORS[0] }, { id: 'c', name: '5C', students: [] }];
+  ensureClassColors(classes);
+  assert.deepEqual(classes.map((c) => c.color), [CLASS_COLORS[1], CLASS_COLORS[0], CLASS_COLORS[2]]);
+  // Progress: nothing graded, some, everything.
+  const g = skills([{ name: 'A', rows: [0] }]);
+  const cls = { id: 'k', name: '3E', students: [{ id: 's1' }, { id: 's2' }] };
+  const e = newExam({ name: 'Reunion', date: '2026-11-09', classId: 'k', grid: g });
+  assert.equal(examProgress(e, cls, 20).status, 'todo');
+  e.results.s1 = { marks: { c0r0: '5' } };
+  const p = examProgress(e, cls, 20);
+  assert.equal(p.status, 'progress');
+  assert.equal(p.left, 1);
+  e.results.s2 = { marks: { c0r0: 'A' } };
+  assert.equal(examProgress(e, cls, 20).status, 'done');
+  // Filters combine; archived assessments are hidden unless asked.
+  const e2 = newExam({ name: 'Basquiat', date: '2026-12-11', classId: 'b', grid: g });
+  e2.archived = true;
+  const ctx = { classes: [...classes, cls], grids: [g], progress: (x) => examProgress(x, ctx.classes.find((c) => c.id === x.classId), 20) };
+  assert.deepEqual(filterExams([e, e2], emptyFilters(), ctx).map((x) => x.name), ['Reunion']);
+  assert.deepEqual(filterExams([e, e2], { ...emptyFilters(), archived: true }, ctx).map((x) => x.name), ['Reunion', 'Basquiat']);
+  assert.deepEqual(filterExams([e, e2], { ...emptyFilters(), archived: true, classes: ['b'] }, ctx).map((x) => x.name), ['Basquiat']);
+  assert.deepEqual(filterExams([e, e2], { ...emptyFilters(), archived: true, statuses: ['done'] }, ctx).map((x) => x.name), ['Reunion']);
+  assert.deepEqual(filterExams([e, e2], { ...emptyFilters(), archived: true, search: 'réunion 3e' }, ctx).map((x) => x.name), ['Reunion']);
+  assert.equal(activeFilterCount({ ...emptyFilters(), classes: ['b'], search: 'x' }), 2);
+  // Grouping by term: most recent first.
+  const groups = groupExams([e, e2], 'term', { classes: ctx.classes, grids: [g], labels: { term: (x) => `T${x.term}` } });
+  assert.deepEqual(groups.map((x) => x.label), ['T2', 'T1']);
+});

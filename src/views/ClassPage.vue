@@ -6,7 +6,7 @@ import { newStudent, sortStudents } from '../lib/model.js';
 import { pickCsv } from '../lib/importCsv.js';
 import Icon from '../components/Icon.vue';
 import CsvImportDialog from '../components/CsvImportDialog.vue';
-import { LEVELS, classLevel } from '../lib/organize.js';
+import { LEVELS, classLevel, CLASS_COLORS, classColor } from '../lib/organize.js';
 
 const cls = computed(() => findClass(store.route.id));
 const students = computed(() => (cls.value ? sortStudents(cls.value.students) : []));
@@ -60,6 +60,19 @@ async function importCsv() {
         <input v-model="cls.name" class="input title-input" :placeholder="t('classes.namePlaceholder')" />
         <p class="sub">
           {{ t('classes.nStudents', { n: cls.students.length }) }}
+          <span class="color-pick">
+            {{ t('classes.color') }}
+            <button
+              v-for="c in CLASS_COLORS"
+              :key="c"
+              type="button"
+              class="swatch"
+              :class="{ on: classColor(cls) === c }"
+              :style="{ background: c }"
+              :aria-label="c"
+              @click="cls.color = c"
+            ></button>
+          </span>
           <label class="level-pick">
             {{ t('classes.level') }}
             <select v-model="level" class="input small">
@@ -112,6 +125,26 @@ async function importCsv() {
 <style scoped>
 .grow {
   flex: 1;
+}
+.color-pick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-left: 16px;
+  font-weight: 700;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface) inset;
 }
 .level-pick {
   display: inline-flex;

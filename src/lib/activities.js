@@ -2,12 +2,12 @@
 // each with its own colour. The colours stay away from the red to green
 // scale of the acquisition levels.
 export const ACTIVITIES = [
-  { key: 'CO', color: '#1d5fd6' },
-  { key: 'CE', color: '#0b8193' },
-  { key: 'EO', color: '#7a3be0' },
-  { key: 'EOI', color: '#b8269f' },
-  { key: 'EE', color: '#9a5a12' },
-  { key: 'MED', color: '#4b5563' },
+  { key: 'CO', color: '#1d5fd6', icon: 'ear' },
+  { key: 'CE', color: '#0b8193', icon: 'book' },
+  { key: 'EO', color: '#7a3be0', icon: 'mic' },
+  { key: 'EOI', color: '#b8269f', icon: 'chat' },
+  { key: 'EE', color: '#9a5a12', icon: 'pen' },
+  { key: 'MED', color: '#4b5563', icon: 'swap' },
 ];
 
 const KEYS = ACTIVITIES.map((a) => a.key);

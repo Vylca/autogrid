@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { store, navigate } from '../lib/store.js';
 import { t } from '../lib/i18n.js';
 import { newClass } from '../lib/model.js';
+import { classColor, classLevel } from '../lib/organize.js';
 import { pickCsv } from '../lib/importCsv.js';
 import Icon from '../components/Icon.vue';
 import Modal from '../components/Modal.vue';
@@ -49,10 +50,11 @@ function create() {
     </div>
 
     <div v-else class="list">
-      <div v-for="c in classes" :key="c.id" class="list-item clickable" @click="navigate('class', c.id)">
+      <div v-for="c in classes" :key="c.id" class="list-item clickable class-item" :style="{ '--cc': classColor(c) }" @click="navigate('class', c.id)">
+        <span class="class-badge">{{ c.name }}</span>
         <div class="grow">
-          <div class="title">{{ c.name }}</div>
           <div class="meta">
+            <span v-if="classLevel(c)">{{ classLevel(c) }}</span>
             <span>{{ t('classes.nStudents', { n: c.students.length }) }}</span>
             <span>{{ t('classes.nExams', { n: examCount(c) }) }}</span>
           </div>
@@ -75,3 +77,19 @@ function create() {
     </Modal>
   </div>
 </template>
+
+<style scoped>
+.class-item {
+  border-left: 6px solid var(--cc);
+}
+.class-badge {
+  min-width: 64px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--cc);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+}
+</style>

@@ -265,6 +265,45 @@ export async function runSelftest(info) {
   await shot('01b-exams-by-theme');
   store.data.settings.examsGroupBy = 'level';
   await shot('01c-exams-by-level');
+  store.data.settings.examsGroupBy = 'class';
+  await shot('01d-exams-by-class');
+  // Terms: an old assessment, archived.
+  d.ed.date = '2026-06-20';
+  d.ed.archived = true;
+  store.data.settings.examsGroupBy = 'term';
+  await shot('01e-exams-by-term');
+  store.data.settings.examFilters.archived = true;
+  await shot('01e2-exams-by-term-archived');
+  store.data.settings.examFilters.archived = false;
+  store.data.settings.examsView = 'table';
+  await shot('01f-exams-table');
+  store.data.settings.examsView = 'list';
+  store.data.settings.examsGroupBy = 'class';
+  store.data.settings.examFilters.classes = [d.c3.id];
+  store.data.settings.examFilters.statuses = ['progress'];
+  await shot('01g-exams-filtered');
+  document.querySelectorAll('.filters .fbtn')[0]?.click();
+  await wait(150);
+  await shot('01g2-filter-menu');
+  document.querySelectorAll('.filters .fbtn')[0]?.click();
+  Object.assign(store.data.settings.examFilters, { classes: [], statuses: [] });
+  await window.api.selftestLog('organize', { visible: document.querySelectorAll('.ecard').length, archived: store.data.exams.filter((e) => e.archived).length });
+  // New assessment for two classes.
+  document.querySelector('.page-head .btn.primary')?.click();
+  await wait(200);
+  document.querySelectorAll('.class-pick .cpick')[1]?.click();
+  const nameInput = document.querySelector('.modal input.input');
+  if (nameInput) {
+    nameInput.value = '2040 Reunion';
+    nameInput.dispatchEvent(new Event('input'));
+  }
+  await wait(150);
+  await shot('01h-new-multi');
+  const examsBefore = store.data.exams.length;
+  document.querySelector('.modal-foot .btn.primary, .modal .btn.primary')?.click();
+  await wait(200);
+  await window.api.selftestLog('multiCreate', { created: store.data.exams.length - examsBefore, names: store.data.exams.slice(examsBefore).map((e) => e.name) });
+  store.data.exams.splice(examsBefore);
   store.data.settings.examsGroupBy = 'date';
   navigate('exam', d.e5.id, { tab: 'grading' });
   await shot('02-grading-competences');
