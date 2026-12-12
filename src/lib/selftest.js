@@ -236,6 +236,12 @@ async function shot(name) {
 }
 
 export async function runSelftest(info) {
+  // Confirmations are answered yes and recorded.
+  const confirms = [];
+  window.confirm = (msg) => {
+    confirms.push(String(msg));
+    return true;
+  };
   const dir = info.dir;
   const raw = seed();
   // Work through the reactive store so edits made by the test refresh the screen.
@@ -334,6 +340,18 @@ export async function runSelftest(info) {
   await shot('03b-grading-paliers-partial');
   document.querySelector('.adjustments')?.scrollIntoView({ block: 'center' });
   await shot('03c-grading-adjustments');
+  // Bonus above the maximum: one warning when crossing 20, then allowed.
+  const adjBefore = JSON.parse(JSON.stringify(d.e3.results[firstId].adjustments || []));
+  const confirmsBefore = confirms.length;
+  for (let i = 0; i < 7; i++) {
+    document.querySelector('.adjustments .adj-add .btn')?.click();
+    await wait(60);
+  }
+  await wait(150);
+  document.querySelector('.score-box')?.scrollIntoView({ block: 'center' });
+  await shot('03g-over-max');
+  await window.api.selftestLog('overMax', { warnings: confirms.slice(confirmsBefore), score: scoreStudent(d.e3.grid, d.e3.results[firstId]).score });
+  d.e3.results[firstId].adjustments = adjBefore;
   document.querySelector('.student-content')?.scrollIntoView({ block: 'start' });
   await wait(150);
   await shot('03f-grading-content');

@@ -96,10 +96,11 @@ export function scoreStudent(grid, result, roleId = undefined) {
     score = 0;
     internalScore = 0;
   }
-  // Bonus and penalties, on the mark out of the target. The mark stays between 0 and the target.
+  // Bonus and penalties, on the mark out of the target. The mark can go above
+  // the target (the teacher is warned), never below 0.
   let adjust = adjustmentTotal(result);
   let base = score;
-  if (score !== null && adjust !== 0) score = Math.min(info.target, Math.max(0, roundTo(score + adjust, ROUND_STEP)));
+  if (score !== null && adjust !== 0) score = Math.max(0, roundTo(score + adjust, ROUND_STEP));
   // Off topic: 0, whatever the marks and the bonus.
   if (result?.offTopic) {
     status = 'offtopic';

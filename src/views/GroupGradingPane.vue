@@ -327,7 +327,7 @@ function setRowComment(id, rowId, value) {
                   <AcqBadge compact :acq="acqs[m.studentId]?.overall" />
                 </div>
               </div>
-              <div class="mini-score" :class="'st-' + memberStatus(m.studentId)">
+              <div class="mini-score" :class="['st-' + memberStatus(m.studentId), { over: scores[m.studentId]?.score > info.target }]" :title="scores[m.studentId]?.score > info.target ? t('grading.overMax') : null">
                 <strong>{{ scoreText(scores[m.studentId]) || '–' }}</strong>
                 <span>/ {{ formatNumber(info.target, lang) }}</span>
               </div>
@@ -393,7 +393,7 @@ function setRowComment(id, rowId, value) {
                 <button class="btn small" :class="{ toggled: resultOf(m.studentId)?.offTopic }" :aria-pressed="!!resultOf(m.studentId)?.offTopic" @click.stop="toggleOffTopic(m)">{{ t('grading.offTopic') }}</button>
               </div>
             </footer>
-            <Adjustments class="gsheet-adj" compact :result="resultOf(m.studentId)" :ensure="() => ensureResult(m.studentId)" :max="info.target" @click.stop />
+            <Adjustments class="gsheet-adj" compact :result="resultOf(m.studentId)" :ensure="() => ensureResult(m.studentId)" :max="info.target" :base="scores[m.studentId]?.base ?? null" @click.stop />
           </article>
         </div>
         <button v-if="offset + visible < members.length" class="pager right" :title="t('groups.nextSheets')" @click="offset++"><Icon name="right" /></button>
@@ -638,6 +638,10 @@ function setRowComment(id, rowId, value) {
   border-radius: 6px;
   background: var(--surface);
   font-variant-numeric: tabular-nums;
+}
+.mini-score.over {
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
 }
 .mini-score strong {
   font-size: 20px;

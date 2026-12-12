@@ -535,7 +535,7 @@ test('level grid: a level partly reached gives half of the step from the level b
   assert.equal(scoreStudent(g, { marks: { ...all, [coh]: 'R' }, partial: { [coh]: true } }).score, 16);
 });
 
-test('bonus and penalties: added to the mark, which stays between 0 and the target', () => {
+test('bonus and penalties: added to the mark, never below 0, possibly above the target', () => {
   const g = skills([{ name: 'A', rows: [0, 0] }]);
   const all = { c0r0: '4', c0r1: '4' };
   const base = scoreStudent(g, { marks: all }).score;
@@ -544,7 +544,8 @@ test('bonus and penalties: added to the mark, which stays between 0 and the targ
   assert.equal(s.base, base);
   assert.equal(s.adjust, 1);
   assert.equal(s.score, base + 1);
-  assert.equal(scoreStudent(g, { marks: { c0r0: '6', c0r1: '6' }, adjustments: [{ points: 2 }] }).score, 20);
+  // Above the maximum: allowed, the teacher is warned while grading.
+  assert.equal(scoreStudent(g, { marks: { c0r0: '6', c0r1: '6' }, adjustments: [{ points: 2 }] }).score, 22);
   assert.equal(scoreStudent(g, { marks: { c0r0: '1', c0r1: '1' }, adjustments: [{ points: -3 }] }).score, 0);
   // Nothing graded or absent: no mark, no bonus.
   assert.equal(scoreStudent(g, { marks: {}, adjustments: [{ points: 2 }] }).score, null);

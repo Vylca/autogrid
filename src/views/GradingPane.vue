@@ -349,6 +349,7 @@ const studentComment = computed({
           <span class="big">{{ scoreText(currentScore) || '–' }}</span>
           <span class="out" v-if="currentScore?.score !== null">/ {{ formatNumber(info.target, lang) }}</span>
           <span class="state">{{ t('status.' + (currentScore?.status || 'empty')) }}</span>
+          <span v-if="currentScore?.score > info.target" class="state over"><Icon name="alert" :size="13" /> {{ t('grading.overMax') }}</span>
           <span v-if="currentScore?.adjust && currentScore?.base !== null" class="state conv">
             {{ t('grading.adjustLine', { base: formatNumber(currentScore.base, lang), adjust: signed(currentScore.adjust) }) }}
           </span>
@@ -512,7 +513,7 @@ const studentComment = computed({
         <span>{{ t('grading.comment') }}</span>
         <RichText v-model="studentComment" :placeholder="t('grading.commentPlaceholder')" :min-height="56" />
       </div>
-      <Adjustments class="adjustments" :result="result" :ensure="ensureResult" :max="info.target" />
+      <Adjustments class="adjustments" :result="result" :ensure="ensureResult" :max="info.target" :base="currentScore?.base ?? null" />
 
       <footer class="keys">
         <span v-if="grid.type === 'competences'"><span class="kbd">1</span>…<span class="kbd">6</span> {{ t('keys.level') }}</span>
@@ -675,6 +676,13 @@ const studentComment = computed({
 .score-box .conv {
   color: var(--accent-ink);
   font-weight: 600;
+}
+.score-box .state.over {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b45309;
+  font-weight: 800;
 }
 .score-box .state {
   grid-column: 1 / -1;

@@ -12,8 +12,23 @@ const props = defineProps({
   ensure: Function,
   result: Object,
   max: { type: Number, default: 20 },
+  // Mark before bonus and penalties, null when nothing is graded yet.
+  base: { type: Number, default: null },
   compact: Boolean,
 });
+
+function total() {
+  return list().reduce((a, x) => a + (Number(x.points) || 0), 0);
+}
+
+// Warns before a change that takes the mark above the maximum.
+function allowed(delta) {
+  if (props.base === null || props.base === undefined || delta <= 0) return true;
+  const before = props.base + total();
+  const after = props.base + total() + delta;
+  if (after <= props.max || before > props.max) return true;
+  return window.confirm(t('grading.overMaxConfirm', { score: formatNumber(after, lang.value), max: formatNumber(props.max, lang.value) }));
+}
 
 const root = ref(null);
 
@@ -22,6 +37,7 @@ function list() {
 }
 
 async function add(sign) {
+  if (!allowed(sign)) return;
   const r = props.ensure();
   if (!Array.isArray(r.adjustments)) r.adjustments = [];
   r.adjustments.push({ id: uid(), reason: '', points: sign });
@@ -31,8 +47,9 @@ async function add(sign) {
 }
 
 function step(a, delta) {
-  const v = Math.round((Number(a.points) + delta) * 2) / 2;
-  a.points = Math.max(-props.max, Math.min(props.max, v));
+  const v = Math.max(-props.max, Math.min(props.max, Math.round((Number(a.points) + delta) * 2) / 2));
+  if (!allowed(v - Number(a.points))) return;
+  a.points = v;
 }
 
 function remove(i) {
