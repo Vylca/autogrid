@@ -106,7 +106,7 @@ function seed() {
   e3.grid.studentContent = true;
   e3.grid.contentMode = 'oral';
   e3.results[first3.id].content =
-    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>.</p>';
+    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>. <mark data-hl="awkward">In my opinion, I think that</mark> he is a genius.</p>';
   e3.results[first3.id].comment = '<p><strong>Très bon débat</strong>, des arguments clairs.</p><ul><li>Revoir le prétérit</li><li>Attention à la prononciation</li></ul>';
   // Second student: off topic, 0 whatever the levels.
   const second3 = sortStudents(c3.students)[1];
@@ -376,6 +376,17 @@ export async function runSelftest(info) {
   }
   await shot('03f2-grading-content-overlap');
   await window.api.selftestLog('overlap', { content: d.e3.results[firstId].content });
+  // A click anywhere in a field writes in it, not only on its first line.
+  const areaHeight = document.querySelector('.student-content .rt-area')?.getBoundingClientRect().height;
+  document.activeElement?.blur();
+  document.querySelector('.student-comment .rt-body')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  await wait(120);
+  await window.api.selftestLog('editorClick', {
+    areaHeight,
+    focused: !!document.activeElement?.classList?.contains('ProseMirror'),
+    inComment: !!document.activeElement?.closest?.('.student-comment'),
+  });
+  document.activeElement?.blur();
   const partialOn = !!d.e3.results[firstId]?.partial?.[crit0];
   press('p');
   await wait(100);

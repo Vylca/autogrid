@@ -757,9 +757,9 @@ test('formatted text: plain comments, allowed tags only, highlights by kind', ()
   const g = newGrid({ name: 'x', type: 'paliers', presetId: '3e' });
   assert.deepEqual(highlightsFor(g), []);
   g.studentContent = true;
-  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence']);
+  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence', 'awkward']);
   g.contentMode = 'oral';
-  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence', 'pronunciation']);
+  assert.deepEqual(highlightsFor(g).map((h) => h.key), ['spelling', 'grammar', 'coherence', 'pronunciation', 'awkward']);
 });
 
 test('printed sheet: the production with its legend, the formatted comment', () => {

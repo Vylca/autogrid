@@ -476,6 +476,10 @@ body.bw mark[data-hl='pronunciation'] {
   text-decoration-thickness: 2px;
 }
 
+body.bw mark[data-hl='awkward'] {
+  text-decoration-style: dashed;
+}
+
 /* Several kinds on the same words: the underlines are stacked. */
 body.bw mark[data-hl] mark[data-hl] {
   background: none;

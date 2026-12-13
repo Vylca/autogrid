@@ -2,12 +2,15 @@
 // Stored as a small HTML subset: p, br, strong, em, u, s, ul, ol, li and
 // mark data-hl="<kind>" for the coloured highlights.
 
-// Highlight kinds. Pronunciation only for oral productions.
+// Highlight kinds, in the order of their shortcuts (Alt+1 to Alt+5).
+// Pronunciation only for oral productions.
 export const HIGHLIGHTS = [
   { key: 'spelling', color: '#fde68a', border: '#d9a400' },
   { key: 'grammar', color: '#bbf7d0', border: '#1f9d55' },
   { key: 'coherence', color: '#fecaca', border: '#d64541' },
   { key: 'pronunciation', color: '#e9d5ff', border: '#8b46d6', oral: true },
+  // Correct but awkward or not idiomatic.
+  { key: 'awkward', color: '#bae6fd', border: '#0284c7' },
 ];
 
 // Highlights offered by a grid: none without the content option.

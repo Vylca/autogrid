@@ -89,6 +89,13 @@ function run(name) {
 }
 
 const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key));
+
+// A click in the empty part of the field puts the cursor at the end of the text.
+function focusBody(e) {
+  if (e.target.closest?.('.ProseMirror')) return;
+  e.preventDefault();
+  editor.value?.chain().focus('end').run();
+}
 </script>
 
 <template>
@@ -116,8 +123,8 @@ const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key))
         <button type="button" class="rt-btn" :title="t('rich.clearHl')" @mousedown.prevent @click="run('clear')"><Icon name="x" :size="14" /></button>
       </template>
     </div>
-    <div class="rt-body" :style="{ minHeight: props.minHeight + 'px' }">
-      <EditorContent :editor="editor" />
+    <div class="rt-body" :style="{ '--rt-min': props.minHeight + 'px' }" @mousedown="focusBody">
+      <EditorContent :editor="editor" class="rt-content" />
       <span v-if="!props.modelValue && props.placeholder" class="rt-ph">{{ props.placeholder }}</span>
     </div>
   </div>
@@ -224,7 +231,8 @@ const offered = () => HIGHLIGHTS.filter((h) => props.highlights.includes(h.key))
 }
 .rt-body :deep(.rt-area) {
   outline: none;
-  min-height: inherit;
+  /* The whole field is the writing area, not only the first line. */
+  min-height: calc(var(--rt-min) - 16px);
 }
 .rt-body :deep(p) {
   margin: 0 0 4px;
