@@ -340,6 +340,24 @@ export async function runSelftest(info) {
   press('ArrowLeft');
   await wait(200);
   await window.api.selftestLog('keyboard', { marks: before, route: store.route.studentId === last.id ? 'same' : 'moved' });
+  {
+    // Search a student: Ctrl+F, type, arrows, Enter.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }));
+    await wait(80);
+    const box = document.querySelector('.rsearch input');
+    const focused = document.activeElement === box;
+    const target = d.c5.students[2];
+    box.value = target.firstName.slice(0, 3).toLowerCase();
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(150);
+    const listed = [...document.querySelectorAll('.roster-item .rname')].map((x) => x.textContent.trim());
+    await shot('02c-search-student');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await wait(200);
+    const opened = document.querySelector('.roster-item.on .rname')?.textContent.trim();
+    const after = document.querySelectorAll('.roster-item').length;
+    await window.api.selftestLog('searchStudent', { focused, typed: target.firstName.slice(0, 3).toLowerCase(), listed, opened, after, query: box.value });
+  }
   navigate('exam', d.e3.id, { tab: 'grading' });
   await shot('03-grading-paliers');
   // P: partly reached on the focused criterion, then back.
@@ -479,6 +497,22 @@ export async function runSelftest(info) {
   store.toasts.splice(0);
   navigate('exam', d.eg.id, { tab: 'grading' });
   await shot('11-group-grading');
+  {
+    const box = document.querySelector('.rsearch input');
+    box.value = 'kon';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(150);
+    const groupsShown = [...document.querySelectorAll('.g-item .g-name')].map((x) => x.textContent.trim());
+    await shot('11e-group-search');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await wait(300);
+    const focusedSheet = document.querySelector('.gsheet.focused .gs-name')?.textContent.trim();
+    const group = document.querySelector('.gs-head .g-title')?.textContent.trim();
+    await window.api.selftestLog('searchGroup', { groupsShown, focusedSheet, group });
+    // Back to the first group for the next steps.
+    document.querySelector('.g-item')?.click();
+    await wait(200);
+  }
   {
     const fbIn = document.querySelector('.gsheet-feedback [data-fb="strengths-0"]');
     if (fbIn) {

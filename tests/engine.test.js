@@ -877,3 +877,16 @@ test('missing word: kept with its kind, counted as text, in the printed legend',
   assert.match(out, /class="miss-leg"><span class="miss"><\/span> Mot manquant/);
   assert.match(out, /data-miss="grammar"/);
 });
+
+import { nameMatches } from '../src/lib/search.js';
+
+test('student search: accents, case, order and parts of compound names ignored', () => {
+  const s = { lastName: 'DUBOIS LAMBERT', firstName: 'Chloé' };
+  assert.ok(nameMatches(s, 'chloe'));
+  assert.ok(nameMatches(s, 'lam'));
+  assert.ok(nameMatches(s, 'Chlo dub'));
+  assert.ok(nameMatches(s, ''));
+  assert.ok(!nameMatches(s, 'dupont'));
+  assert.ok(nameMatches({ lastName: "N'DIAYE", firstName: 'Awa' }, 'diaye'));
+  assert.ok(nameMatches({ lastName: 'KONATÉ', firstName: 'Jean-Marc' }, 'marc'));
+});

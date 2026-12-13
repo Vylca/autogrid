@@ -10,6 +10,8 @@ import { groupMembers, roleMap, examScore, examAverage, rolesOf } from '../lib/g
 import Icon from '../components/Icon.vue';
 import Adjustments from '../components/Adjustments.vue';
 import RosterProgress from '../components/RosterProgress.vue';
+import RosterSearch from '../components/RosterSearch.vue';
+import { nameMatches } from '../lib/search.js';
 import FeedbackEditor from '../components/FeedbackEditor.vue';
 import { FEEDBACK_KINDS, feedbackSuggestions } from '../lib/feedback.js';
 import RichText from '../components/RichText.vue';
@@ -190,6 +192,48 @@ function moveSheet(d) {
   else moveGroup(-1);
 }
 
+// Search: the groups with a matching student, the students shown in bold.
+const query = ref('');
+const searchBox = ref(null);
+const searching = computed(() => !!query.value.trim());
+const hits = computed(() => {
+  if (!searching.value) return [];
+  const out = [];
+  for (const g of groups.value) for (const m of g.members) if (nameMatches(byId.value[m.studentId], query.value)) out.push({ g, m });
+  return out;
+});
+const foundGroups = computed(() => (searching.value ? groups.value.filter((g) => hits.value.some((h) => h.g === g)) : groups.value));
+const isHit = (id) => searching.value && hits.value.some((h) => h.m.studentId === id);
+const searchActive = ref(0);
+watch(query, () => (searchActive.value = 0));
+
+function moveSearch(d) {
+  const n = hits.value.length;
+  if (n) searchActive.value = (searchActive.value + d + n) % n;
+}
+
+// Opens the group of the student, on the student's sheet.
+async function pickHit(hit) {
+  if (!hit) return;
+  if (currentId.value !== hit.g.group.id) {
+    currentId.value = hit.g.group.id;
+    await nextTick();
+  }
+  const i = members.value.findIndex((m) => m.studentId === hit.m.studentId);
+  if (i >= 0) focusOn(i, firstUngraded(i));
+  query.value = '';
+  searchBox.value?.blur();
+  nextTick(() => document.querySelector('.g-item.on')?.scrollIntoView({ block: 'nearest' }));
+}
+
+function pickGroup(g) {
+  if (!searching.value) {
+    currentId.value = g.group.id;
+    return;
+  }
+  pickHit(hits.value.find((h) => h.g === g));
+}
+
 function moveRow(d) {
   const m = members.value[focusSheet.value];
   if (!m) return;
@@ -197,6 +241,11 @@ function moveRow(d) {
 }
 
 function onKey(e) {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    searchBox.value?.focus();
+    return;
+  }
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
     if (e.key === 'Escape') e.target.blur();
@@ -277,10 +326,12 @@ function setRowComment(id, rowId, value) {
   <div v-else class="gg">
     <aside class="roster only-wide">
       <RosterProgress :statuses="Object.keys(map).map((id) => memberStatus(id))" />
+      <RosterSearch ref="searchBox" v-model="query" @move="moveSearch" @pick="pickHit(hits[searchActive])" />
       <div class="roster-list">
-        <button v-for="g in groups" :key="g.group.id" class="g-item" :class="{ on: g.group.id === current?.group.id }" @click="currentId = g.group.id">
+        <p v-if="!foundGroups.length" class="roster-none">{{ t('grading.noMatch') }}</p>
+        <button v-for="g in foundGroups" :key="g.group.id" class="g-item" :class="{ on: g.group.id === current?.group.id }" @click="pickGroup(g)">
           <span class="g-name">{{ t('groups.name', { n: g.index + 1 }) }}</span>
-          <span v-for="m in g.members" :key="m.studentId" class="g-member">
+          <span v-for="m in g.members" :key="m.studentId" class="g-member" :class="{ hit: isHit(m.studentId), kb: hits[searchActive]?.m === m }">
             <span class="status" :class="['st-' + memberStatus(m.studentId), { 'has-acq': !!dotColor(m.studentId) }]" :style="dotColor(m.studentId)"></span>
             <span class="g-mname">{{ byId[m.studentId].lastName }} {{ byId[m.studentId].firstName }}</span>
             <span class="g-score">{{ scoreText(scores[m.studentId]) }}</span>
@@ -456,6 +507,20 @@ function setRowComment(id, rowId, value) {
 }
 .g-item:hover {
   background: var(--paper);
+}
+.g-member.hit .g-mname {
+  font-weight: 800;
+  color: var(--ink);
+}
+.g-member.kb {
+  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.roster-none {
+  margin: 8px;
+  font-size: 13.5px;
+  color: var(--ink-3);
 }
 .g-item.on {
   background: var(--accent-soft);

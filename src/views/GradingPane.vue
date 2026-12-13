@@ -8,6 +8,8 @@ import AcqBadge from '../components/AcqBadge.vue';
 import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups, isSynthetic } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
 import RosterProgress from '../components/RosterProgress.vue';
+import RosterSearch from '../components/RosterSearch.vue';
+import { nameMatches } from '../lib/search.js';
 import FeedbackEditor from '../components/FeedbackEditor.vue';
 import { FEEDBACK_KINDS, feedbackSuggestions } from '../lib/feedback.js';
 import RichText from '../components/RichText.vue';
@@ -167,6 +169,29 @@ function clearAll() {
   r.partial = {};
 }
 
+// Search in the list of students.
+const query = ref('');
+const searchBox = ref(null);
+const found = computed(() => (query.value.trim() ? students.value.filter((s) => nameMatches(s, query.value)) : students.value));
+const searchActive = ref(0);
+watch(query, () => (searchActive.value = 0));
+
+function moveSearch(d) {
+  const n = found.value.length;
+  if (n) searchActive.value = (searchActive.value + d + n) % n;
+}
+
+// Opens a student and shows the whole list again.
+function pickStudent(s) {
+  if (!s) return;
+  currentId.value = s.id;
+  if (query.value) {
+    query.value = '';
+    searchBox.value?.blur();
+  }
+  nextTick(() => document.querySelector('.roster-item.on')?.scrollIntoView({ block: 'nearest' }));
+}
+
 function moveStudent(delta) {
   const i = currentPos.value + delta;
   if (i >= 0 && i < students.value.length) currentId.value = students.value[i].id;
@@ -192,6 +217,11 @@ function digit(n) {
 }
 
 function onKey(e) {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    searchBox.value?.focus();
+    return;
+  }
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
     if (e.key === 'Escape') e.target.blur();
@@ -311,13 +341,15 @@ const studentComment = computed({
   <div v-else class="grading">
     <aside class="roster only-wide">
       <RosterProgress :statuses="students.map((s) => statusOf(s.id))" />
+      <RosterSearch ref="searchBox" v-model="query" @move="moveSearch" @pick="pickStudent(found[searchActive])" />
       <div class="roster-list">
+        <p v-if="!found.length" class="roster-none">{{ t('grading.noMatch') }}</p>
         <button
-          v-for="s in students"
+          v-for="(s, i) in found"
           :key="s.id"
           class="roster-item"
-          :class="{ on: s.id === currentId }"
-          @click="currentId = s.id"
+          :class="{ on: s.id === currentId, kb: query.trim() && i === searchActive }"
+          @click="pickStudent(s)"
         >
           <span class="status" :class="['st-' + statusOf(s.id), { 'has-acq': !!dotColor(s.id) }]" :style="dotColor(s.id)" :title="t('status.' + statusOf(s.id))"></span>
           <span class="rname"><strong>{{ s.lastName }}</strong> {{ s.firstName }}</span>
@@ -576,6 +608,14 @@ const studentComment = computed({
 }
 .roster-item:hover {
   background: var(--paper);
+}
+.roster-item.kb {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.roster-none {
+  margin: 8px;
+  font-size: 13.5px;
+  color: var(--ink-3);
 }
 .roster-item.on {
   background: var(--accent-soft);
