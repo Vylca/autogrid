@@ -8,6 +8,8 @@ import AcqBadge from '../components/AcqBadge.vue';
 import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups, isSynthetic } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
 import RosterProgress from '../components/RosterProgress.vue';
+import FeedbackEditor from '../components/FeedbackEditor.vue';
+import { FEEDBACK_KINDS, feedbackSuggestions } from '../lib/feedback.js';
 import RichText from '../components/RichText.vue';
 import { highlightsFor } from '../lib/richtext.js';
 import Icon from '../components/Icon.vue';
@@ -287,6 +289,8 @@ const studentContent = computed({
   },
 });
 const highlightKinds = computed(() => highlightsFor(grid.value).map((h) => h.key));
+// Lines already written for the other students, suggested in the feedback.
+const feedbackHints = computed(() => Object.fromEntries(FEEDBACK_KINDS.map((k) => [k.key, feedbackSuggestions(props.exam, k.key)])));
 
 const studentComment = computed({
   get: () => result.value?.comment || '',
@@ -511,9 +515,13 @@ const studentComment = computed({
         <span>{{ t('grading.content') }}</span>
         <RichText v-model="studentContent" :highlights="highlightKinds" :placeholder="t('grading.contentPlaceholder')" :min-height="140" />
       </div>
+      <div class="field student-feedback">
+        <span>{{ t('feedback.title') }}</span>
+        <FeedbackEditor :result="result" :ensure="ensureResult" :suggestions="feedbackHints" />
+      </div>
       <div class="field student-comment">
         <span>{{ t('grading.comment') }}</span>
-        <RichText v-model="studentComment" :placeholder="t('grading.commentPlaceholder')" :min-height="56" />
+        <RichText v-model="studentComment" :placeholder="t('grading.commentPlaceholder')" :min-height="44" />
       </div>
       <Adjustments class="adjustments" :result="result" :ensure="ensureResult" :max="info.target" :base="currentScore?.base ?? null" />
 
@@ -989,7 +997,8 @@ const studentComment = computed({
 }
 
 .student-comment,
-.student-content {
+.student-content,
+.student-feedback {
   margin-top: 16px;
 }
 .adjustments {

@@ -841,3 +841,24 @@ test('formatted text: several highlights on the same words stay nested', () => {
   assert.equal(sanitizeRich(html), html);
   assert.deepEqual([...usedHighlights(html)].sort(), ['grammar', 'spelling']);
 });
+
+import { feedbackItems, feedbackSuggestions, hasFeedback } from '../src/lib/feedback.js';
+
+test('feedback: strengths, what to work on and advice, suggested from the other students', () => {
+  const r = { marks: {}, feedback: { strengths: ['Bonne prononciation', ' '], toWork: [''], advice: ['Relis-toi'] } };
+  assert.deepEqual(feedbackItems(r, 'strengths'), ['Bonne prononciation']);
+  assert.deepEqual(feedbackItems(r, 'toWork'), []);
+  assert.equal(hasFeedback(r), true);
+  assert.equal(hasFeedback({ marks: {} }), false);
+  const e = { results: { a: r, b: { feedback: { strengths: ['bonne prononciation', 'Idées claires'] } }, c: { feedback: { strengths: ['Idées claires', 'Bonne prononciation'] } } } };
+  assert.deepEqual(feedbackSuggestions(e, 'strengths'), ['Bonne prononciation', 'Idées claires']);
+  // Printed: only the parts with lines, a remark after.
+  const g = newGrid({ name: 'x', type: 'competences', presetId: '5e' });
+  const html = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result: { ...r, comment: 'Vu en classe.' }, lang: 'fr' });
+  assert.match(html, /<div class="feedback">/);
+  assert.match(html, /Points forts<\/div><ul><li>Bonne prononciation<\/li><\/ul>/);
+  assert.doesNotMatch(html, /À travailler/);
+  assert.match(html, /Conseils<\/div><ul><li>Relis-toi<\/li><\/ul>/);
+  assert.match(html, /Remarque :/);
+  assert.ok(html.indexOf('class="feedback"') < html.indexOf('Remarque :'));
+});

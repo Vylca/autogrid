@@ -5,6 +5,26 @@ import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHead
 import { tFor, formatDateFor } from './i18n.js';
 import { highlightsFor, sanitizeRich, richText } from './richtext.js';
 import { gridActivities } from './activities.js';
+import { FEEDBACK_KINDS, feedbackItems } from './feedback.js';
+
+const FEEDBACK_SVG = {
+  check: 'M5 12.5l4.5 4.5L19 7',
+  alert: 'M12 5v8M12 17.5h.01',
+  arrow: 'M5 12h13M13 7l5 5-5 5',
+};
+
+// Strengths, what to work on, advice: one block each, only those with lines.
+function feedbackBlock(result, lang) {
+  const parts = FEEDBACK_KINDS.map((k) => ({ k, items: feedbackItems(result, k.key) })).filter((p) => p.items.length);
+  if (!parts.length) return '';
+  const blocks = parts
+    .map(
+      ({ k, items }) =>
+        `<div class="fbk" style="--fc:${k.color}"><div class="fbk-head"><span class="fbk-ic"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="${FEEDBACK_SVG[k.icon]}"/></svg></span>${esc(tFor(lang, `feedback.${k.key}`))}</div><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`,
+    )
+    .join('');
+  return `<div class="feedback">${blocks}</div>`;
+}
 
 // Coloured badges of the language activities, code and full name.
 export function activityBadges(list, lang) {
@@ -262,6 +282,7 @@ export function renderGridBlock({ exam = null, grid, student = null, result = nu
       .join('');
     html += `<div class="content"><div class="content-head"><span class="c-label">${esc(tFor(lang, 'print.content'))}</span><span class="legend">${legend}</span></div><div class="rich">${sanitizeRich(result.content)}</div></div>`;
   }
+  if (!blank) html += feedbackBlock(result, lang);
   if (!blank && richText(result?.comment)) {
     html += `<div class="comment"><span class="c-label">${esc(tFor(lang, 'print.comment'))}</span><div class="rich">${sanitizeRich(result.comment)}</div></div>`;
   }

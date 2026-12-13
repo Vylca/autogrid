@@ -107,7 +107,17 @@ function seed() {
   e3.grid.contentMode = 'oral';
   e3.results[first3.id].content =
     '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>. <mark data-hl="awkward">In my opinion, I think that</mark> he is a genius.</p>';
-  e3.results[first3.id].comment = '<p><strong>Très bon débat</strong>, des arguments clairs.</p><ul><li>Revoir le prétérit</li><li>Attention à la prononciation</li></ul>';
+  e3.results[first3.id].comment = '<p>Vu en entretien le 18/10.</p>';
+  e3.results[first3.id].feedback = {
+    strengths: ['Arguments clairs et bien organisés', 'Bonne interaction avec le groupe'],
+    toWork: ['Revoir le prétérit (go → went)'],
+    advice: ['Relis-toi à voix haute avant de parler'],
+  };
+  // Lines of other students, suggested while typing.
+  for (const s of sortStudents(c3.students).slice(2, 6)) {
+    if (!e3.results[s.id]) continue;
+    e3.results[s.id].feedback = { strengths: ['Arguments clairs et bien organisés'], toWork: ['Revoir le prétérit (go → went)', 'Prononciation des -ed'], advice: [] };
+  }
   // Second student: off topic, 0 whatever the levels.
   const second3 = sortStudents(c3.students)[1];
   if (!e3.results[second3.id]) e3.results[second3.id] = emptyResult();
@@ -375,6 +385,30 @@ export async function runSelftest(info) {
     await wait(150);
   }
   await shot('03f2-grading-content-overlap');
+  document.querySelector('.student-feedback')?.scrollIntoView({ block: 'start' });
+  await wait(120);
+  // Enter adds a line under the current one.
+  const firstAdvice = document.querySelector('.student-feedback [data-fb="advice-0"]');
+  firstAdvice?.focus();
+  firstAdvice?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await wait(150);
+  // Suggestions from the other students while typing.
+  document.querySelectorAll('.student-feedback .fb-add')[1]?.click();
+  await wait(150);
+  const tw = document.querySelector('.student-feedback [data-fb="toWork-1"]');
+  if (tw) {
+    tw.value = 'pro';
+    tw.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  await wait(150);
+  await shot('03f3-grading-feedback');
+  const menuItems = [...document.querySelectorAll('.student-feedback .fb-opt')].map((x) => x.textContent);
+  tw?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  await wait(50);
+  tw?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await wait(150);
+  await window.api.selftestLog('feedbackSuggest', { menuItems, toWork: [...(d.e3.results[firstId].feedback?.toWork || [])] });
+  await window.api.selftestLog('feedback', { advice: [...(d.e3.results[firstId].feedback?.advice || [])], focused: document.activeElement?.dataset?.fb });
   await window.api.selftestLog('overlap', { content: d.e3.results[firstId].content });
   // A click anywhere in a field writes in it, not only on its first line.
   const areaHeight = document.querySelector('.student-content .rt-area')?.getBoundingClientRect().height;
@@ -426,6 +460,18 @@ export async function runSelftest(info) {
   store.toasts.splice(0);
   navigate('exam', d.eg.id, { tab: 'grading' });
   await shot('11-group-grading');
+  {
+    const fbIn = document.querySelector('.gsheet-feedback [data-fb="strengths-0"]');
+    if (fbIn) {
+      fbIn.value = 'Questions variées et bien posées';
+      fbIn.dispatchEvent(new Event('input', { bubbles: true }));
+      fbIn.blur();
+    }
+    await wait(200);
+    fbIn?.scrollIntoView({ block: 'center' });
+    await wait(150);
+    await shot('11d-group-feedback');
+  }
   // Bonus on the first sheet, typed reason.
   document.querySelector('.gsheet-adj .adj-add .btn')?.click();
   await wait(150);

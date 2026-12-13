@@ -10,6 +10,8 @@ import { groupMembers, roleMap, examScore, examAverage, rolesOf } from '../lib/g
 import Icon from '../components/Icon.vue';
 import Adjustments from '../components/Adjustments.vue';
 import RosterProgress from '../components/RosterProgress.vue';
+import FeedbackEditor from '../components/FeedbackEditor.vue';
+import { FEEDBACK_KINDS, feedbackSuggestions } from '../lib/feedback.js';
 import RichText from '../components/RichText.vue';
 import { highlightsFor } from '../lib/richtext.js';
 import AcqPicker from '../components/AcqPicker.vue';
@@ -250,6 +252,7 @@ function setComment(id, value) {
 
 // Student's production, written down by the teacher and highlighted.
 const highlightKinds = computed(() => highlightsFor(grid.value).map((h) => h.key));
+const feedbackHints = computed(() => Object.fromEntries(FEEDBACK_KINDS.map((k) => [k.key, feedbackSuggestions(props.exam, k.key)])));
 function setContent(id, value) {
   ensureResult(id).content = value;
 }
@@ -380,6 +383,9 @@ function setRowComment(id, rowId, value) {
                 :model-value="resultOf(m.studentId)?.content || ''"
                 @update:model-value="(v) => setContent(m.studentId, v)"
               />
+            </div>
+            <div class="gsheet-feedback">
+              <FeedbackEditor compact :result="resultOf(m.studentId)" :ensure="() => ensureResult(m.studentId)" :suggestions="feedbackHints" />
             </div>
             <footer class="gsheet-foot">
               <RichText
@@ -741,7 +747,8 @@ function setRowComment(id, rowId, value) {
   flex: 1;
   min-width: 0;
 }
-.gsheet-content {
+.gsheet-content,
+.gsheet-feedback {
   padding: 10px 10px 0;
 }
 .foot-btns {

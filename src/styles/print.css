@@ -366,11 +366,14 @@ body.bw td.mcell.sel.half {
   background: repeating-linear-gradient(135deg, #e2e2e2 0 1.6mm, #fff 1.6mm 3.2mm);
 }
 
+/* In the flow, so a label on two lines in a narrow cell pushes the cell down. */
+td.mcell.half {
+  padding-bottom: 1mm;
+}
+
 .mpart {
-  position: absolute;
-  left: 5mm;
-  right: 1.6mm;
-  bottom: 1mm;
+  margin-top: 0.8mm;
+  padding-left: 4.4mm;
   text-align: right;
   font-weight: 800;
   font-size: 7.2pt;
@@ -408,6 +411,67 @@ body.bw .act {
   border-color: #111;
   background: none;
   color: #111;
+}
+
+/* Feedback: strengths, what to work on, advice */
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6mm;
+  margin-top: 2mm;
+}
+
+.fbk {
+  flex: 1 1 0;
+  min-width: 48mm;
+  padding: 1.2mm 2.2mm 1.6mm;
+  border: 1px solid color-mix(in srgb, var(--fc) 45%, white);
+  border-top: 1mm solid var(--fc);
+  border-radius: 1.2mm;
+  background: color-mix(in srgb, var(--fc) 6%, white);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.fbk-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2mm;
+  font-size: 8.6pt;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--fc) 75%, black);
+}
+
+.fbk-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.6mm;
+  height: 3.6mm;
+  border-radius: 50%;
+  background: var(--fc);
+  color: #fff;
+}
+
+.fbk ul {
+  margin: 0.6mm 0 0;
+  padding-left: 4mm;
+  font-size: 9pt;
+  line-height: 1.4;
+}
+
+body.bw .fbk {
+  border-color: #888;
+  border-top-color: #111;
+  background: none;
+}
+
+body.bw .fbk-head {
+  color: #111;
+}
+
+body.bw .fbk-ic {
+  background: #111;
 }
 
 /* Formatted text: student's production and comment */
