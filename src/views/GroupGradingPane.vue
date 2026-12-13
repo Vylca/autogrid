@@ -9,6 +9,7 @@ import AcqBadge from '../components/AcqBadge.vue';
 import { groupMembers, roleMap, examScore, examAverage, rolesOf } from '../lib/groups.js';
 import Icon from '../components/Icon.vue';
 import Adjustments from '../components/Adjustments.vue';
+import RosterProgress from '../components/RosterProgress.vue';
 import RichText from '../components/RichText.vue';
 import { highlightsFor } from '../lib/richtext.js';
 import AcqPicker from '../components/AcqPicker.vue';
@@ -272,6 +273,7 @@ function setRowComment(id, rowId, value) {
   </div>
   <div v-else class="gg">
     <aside class="roster only-wide">
+      <RosterProgress :statuses="Object.keys(map).map((id) => memberStatus(id))" />
       <div class="roster-list">
         <button v-for="g in groups" :key="g.group.id" class="g-item" :class="{ on: g.group.id === current?.group.id }" @click="currentId = g.group.id">
           <span class="g-name">{{ t('groups.name', { n: g.index + 1 }) }}</span>

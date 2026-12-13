@@ -7,6 +7,7 @@ import { gridItems, scoreStudent, itemScore, classAverage, formatNumber, student
 import AcqBadge from '../components/AcqBadge.vue';
 import { cellPoints, partialPoints, criterionMax, scaleInfo, critHeaderGroups, isSynthetic } from '../lib/bareme.js';
 import Adjustments from '../components/Adjustments.vue';
+import RosterProgress from '../components/RosterProgress.vue';
 import RichText from '../components/RichText.vue';
 import { highlightsFor } from '../lib/richtext.js';
 import Icon from '../components/Icon.vue';
@@ -305,6 +306,7 @@ const studentComment = computed({
   </div>
   <div v-else class="grading">
     <aside class="roster only-wide">
+      <RosterProgress :statuses="students.map((s) => statusOf(s.id))" />
       <div class="roster-list">
         <button
           v-for="s in students"
