@@ -862,3 +862,18 @@ test('feedback: strengths, what to work on and advice, suggested from the other 
   assert.match(html, /Remarque :/);
   assert.ok(html.indexOf('class="feedback"') < html.indexOf('Remarque :'));
 });
+
+import { usedMissing } from '../src/lib/richtext.js';
+
+test('missing word: kept with its kind, counted as text, in the printed legend', () => {
+  const html = '<p>Banksy is <span class="miss" data-miss="grammar" onclick="x">&nbsp;&nbsp;</span> famous. <span data-miss="evil">x</span></p>';
+  const clean = sanitizeRich(html);
+  assert.equal(clean, '<p>Banksy is <span class="miss" data-miss="grammar">&nbsp;&nbsp;</span> famous. </p>');
+  assert.deepEqual([...usedMissing(html)], ['grammar']);
+  assert.equal(richText('<p><span class="miss" data-miss="grammar">&nbsp;&nbsp;</span></p>'), '‸');
+  const g = newGrid({ name: 'x', type: 'competences', presetId: '5e' });
+  g.studentContent = true;
+  const out = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result: { marks: {}, content: html }, lang: 'fr' });
+  assert.match(out, /class="miss-leg"><span class="miss"><\/span> Mot manquant/);
+  assert.match(out, /data-miss="grammar"/);
+});

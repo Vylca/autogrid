@@ -3,7 +3,7 @@ import { ACQ_LEVELS, SPECIAL_MARKS, acqLevel } from './model.js';
 import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } from './scoring.js';
 import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups, isSynthetic } from './bareme.js';
 import { tFor, formatDateFor } from './i18n.js';
-import { highlightsFor, sanitizeRich, richText } from './richtext.js';
+import { highlightsFor, sanitizeRich, richText, usedMissing } from './richtext.js';
 import { gridActivities } from './activities.js';
 import { FEEDBACK_KINDS, feedbackItems } from './feedback.js';
 
@@ -277,9 +277,10 @@ export function renderGridBlock({ exam = null, grid, student = null, result = nu
   }
   // Student's production, with the meaning of each highlight colour.
   if (!blank && grid.studentContent && richText(result?.content)) {
-    const legend = highlightsFor(grid)
+    let legend = highlightsFor(grid)
       .map((h) => `<mark data-hl="${h.key}">${esc(tFor(lang, `rich.hl.${h.key}`))}</mark>`)
       .join('');
+    if (usedMissing(result.content).size) legend += `<span class="miss-leg"><span class="miss"></span> ${esc(tFor(lang, 'rich.missing'))}</span>`;
     html += `<div class="content"><div class="content-head"><span class="c-label">${esc(tFor(lang, 'print.content'))}</span><span class="legend">${legend}</span></div><div class="rich">${sanitizeRich(result.content)}</div></div>`;
   }
   if (!blank) html += feedbackBlock(result, lang);

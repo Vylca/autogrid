@@ -82,3 +82,63 @@ mark[data-hl='awkward'] mark[data-hl='pronunciation'] {
 mark[data-hl] mark[data-hl] mark[data-hl] {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
+
+/* Missing word: a caret on a chip of the colour of the kind of omission. */
+.miss {
+  --miss-ink: #4b5563;
+  position: relative;
+  display: inline-block;
+  margin: 0 0.08em;
+  border-radius: 2px;
+  background: #e5e7eb;
+  line-height: 1.2;
+  /* Wider chip, the spaces carry the black and white underline. */
+  letter-spacing: 0.16em;
+  text-indent: 0;
+  vertical-align: baseline;
+  white-space: pre;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.miss:empty::before {
+  content: '\00a0\00a0';
+}
+
+.miss::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.16em;
+  width: 0.4em;
+  height: 0.4em;
+  border-top: 0.15em solid var(--miss-ink);
+  border-left: 0.15em solid var(--miss-ink);
+  transform: translate(-50%, 0) rotate(45deg);
+  transform-origin: center;
+}
+
+.miss[data-miss='spelling'] {
+  --miss-ink: #b58900;
+  background: #fde68a;
+}
+
+.miss[data-miss='grammar'] {
+  --miss-ink: #15803d;
+  background: #bbf7d0;
+}
+
+.miss[data-miss='coherence'] {
+  --miss-ink: #c0392b;
+  background: #fecaca;
+}
+
+.miss[data-miss='pronunciation'] {
+  --miss-ink: #7e3bc4;
+  background: #e9d5ff;
+}
+
+.miss[data-miss='awkward'] {
+  --miss-ink: #0369a1;
+  background: #bae6fd;
+}

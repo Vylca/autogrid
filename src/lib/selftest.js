@@ -106,7 +106,7 @@ function seed() {
   e3.grid.studentContent = true;
   e3.grid.contentMode = 'oral';
   e3.results[first3.id].content =
-    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is a <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>. <mark data-hl="awkward">In my opinion, I think that</mark> he is a genius.</p>';
+    '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is <span class="miss" data-miss="grammar">&nbsp;&nbsp;</span> <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>. <mark data-hl="awkward">In my opinion, I think that</mark> he is a genius.</p>';
   e3.results[first3.id].comment = '<p>Vu en entretien le 18/10.</p>';
   e3.results[first3.id].feedback = {
     strengths: ['Arguments clairs et bien organisés', 'Bonne interaction avec le groupe'],
@@ -402,6 +402,25 @@ export async function runSelftest(info) {
   }
   await wait(150);
   await shot('03f3-grading-feedback');
+  {
+    // Missing word from the toolbar: after "Yesterday", kind spelling/lexicon.
+    const area = document.querySelector('.student-content .ProseMirror');
+    const ed = area?.editor;
+    const missBtn = document.querySelector('.student-content .rt-miss-btn');
+    missBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await wait(120);
+    const kinds = [...document.querySelectorAll('.student-content .rt-miss-row .rt-hl')].map((b) => b.textContent.trim());
+    document.querySelector('.student-content')?.scrollIntoView({ block: 'start' });
+    await wait(120);
+    await shot('03f4a-missing-kinds');
+    if (ed) ed.commands.setTextSelection(ed.state.doc.textContent.indexOf('Yesterday') + 'Yesterday'.length + 2);
+    document.querySelector('.student-content .rt-miss-row .rt-hl')?.click();
+    await wait(150);
+    document.querySelector('.student-content')?.scrollIntoView({ block: 'start' });
+    await wait(120);
+    await shot('03f4-grading-missing');
+    await window.api.selftestLog('missing', { kinds, content: d.e3.results[firstId].content });
+  }
   const menuItems = [...document.querySelectorAll('.student-feedback .fb-opt')].map((x) => x.textContent);
   tw?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
   await wait(50);

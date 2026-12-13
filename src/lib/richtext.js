@@ -1,6 +1,7 @@
 // Formatted text: the student's production and the appreciation.
-// Stored as a small HTML subset: p, br, strong, em, u, s, ul, ol, li and
-// mark data-hl="<kind>" for the coloured highlights.
+// Stored as a small HTML subset: p, br, strong, em, u, s, ul, ol, li,
+// mark data-hl="<kind>" for the coloured highlights and
+// span data-miss="<kind>" for a missing word, in the colour of its kind.
 
 // Highlight kinds, in the order of their shortcuts (Alt+1 to Alt+5).
 // Pronunciation only for oral productions.
@@ -40,9 +41,17 @@ export function toHtml(s) {
 const ALLOWED = new Set(['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'mark']);
 const KINDS = new Set(HIGHLIGHTS.map((h) => h.key));
 
-// Keeps only the allowed tags, without attributes, except the kind of a highlight.
+// A missing word: an empty span drawn as a caret by highlights.css.
+export function missingHtml(kind) {
+  return `<span class="miss" data-miss="${kind}">&nbsp;&nbsp;</span>`;
+}
+const MISS_RE = /<span\b[^>]*\bdata-miss\s*=\s*"([a-z]+)"[^>]*>[^<]*<\/span>/gi;
+
+// Keeps only the allowed tags, without attributes, except the kind of a highlight
+// or of a missing word.
 export function sanitizeRich(html) {
-  const src = toHtml(html);
+  // Missing words become a token that the tag filter leaves alone, then come back.
+  const src = toHtml(html).replace(MISS_RE, (_, kind) => (KINDS.has(kind) ? `\u0001${kind}\u0001` : ''));
   let out = '';
   let last = 0;
   const re = /<\/?([a-zA-Z0-9]+)([^>]*)>/g;
@@ -65,12 +74,20 @@ export function sanitizeRich(html) {
     }
   }
   out += src.slice(last).replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return out;
+  return out.replace(/\u0001([a-z]+)\u0001/g, (_, kind) => missingHtml(kind));
+}
+
+// Kinds of the missing words of a text.
+export function usedMissing(html) {
+  const used = new Set();
+  for (const m of String(html || '').matchAll(MISS_RE)) if (KINDS.has(m[1])) used.add(m[1]);
+  return used;
 }
 
 // Text without tags, to know if something was written.
 export function richText(html) {
   return toHtml(html)
+    .replace(MISS_RE, ' \u2038 ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')

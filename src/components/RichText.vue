@@ -1,9 +1,9 @@
 <script setup>
 // Formatted text field: bold, italic, underline, lists, and coloured highlights
 // with their meaning (student's production). Stores a small HTML subset.
-import { onBeforeUnmount, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
-import { Mark, mergeAttributes } from '@tiptap/core';
+import { Mark, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { t } from '../lib/i18n.js';
@@ -40,6 +40,37 @@ const highlightMarks = HIGHLIGHTS.map((h, i) =>
   }),
 );
 
+// Missing word: a caret in the colour of the kind of omission (an article
+// forgotten: grammar). Alt+Shift+1 to 5, in the order of the highlights.
+const missingNode = Node.create({
+  name: 'missing',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      kind: {
+        default: 'grammar',
+        parseHTML: (el) => el.getAttribute('data-miss'),
+        renderHTML: (attrs) => ({ 'data-miss': attrs.kind }),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'span[data-miss]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', mergeAttributes(HTMLAttributes, { class: 'miss' }), '\u00a0\u00a0'];
+  },
+  renderText() {
+    return '\u2038';
+  },
+  addKeyboardShortcuts() {
+    return Object.fromEntries(HIGHLIGHTS.map((h, i) => [`Alt-Shift-${i + 1}`, () => (props.highlights.includes(h.key) ? insertMissing(h.key) : false)]));
+  },
+});
+
 function current() {
   const html = editor.value?.getHTML() || '';
   return editor.value?.isEmpty ? '' : html;
@@ -51,6 +82,7 @@ const editor = useEditor({
     StarterKit.configure({ heading: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false }),
     Underline,
     ...highlightMarks,
+    missingNode,
   ],
   editorProps: { attributes: { class: 'rt-area', spellcheck: 'false' } },
   onUpdate: () => emit('update:modelValue', current()),
@@ -72,6 +104,19 @@ function toggleHighlight(kind) {
   const ed = editor.value;
   if (!ed) return false;
   ed.chain().focus().toggleMark(markName(kind)).run();
+  return true;
+}
+
+// Row of kinds under the toolbar, open after a click on "Mot manquant".
+const missOpen = ref(false);
+
+// Puts a caret where the cursor is (after the selection, without replacing it).
+function insertMissing(kind) {
+  const ed = editor.value;
+  if (!ed) return false;
+  const at = ed.state.selection.to;
+  ed.chain().focus().insertContentAt(at, { type: 'missing', attrs: { kind } }).run();
+  missOpen.value = false;
   return true;
 }
 
@@ -121,7 +166,26 @@ function focusBody(e) {
           <span class="sw"></span>{{ props.compact ? t('rich.hlShort.' + h.key) : t('rich.hl.' + h.key) }}
         </button>
         <button type="button" class="rt-btn" :title="t('rich.clearHl')" @mousedown.prevent @click="run('clear')"><Icon name="x" :size="14" /></button>
+        <span class="rt-sep"></span>
+        <button type="button" class="rt-hl rt-miss-btn" :class="{ on: missOpen }" :title="t('rich.missingTitle')" @mousedown.prevent @click="missOpen = !missOpen">
+          <span class="miss"></span>{{ props.compact ? t('rich.missingShort') : t('rich.missing') }}
+        </button>
       </template>
+    </div>
+    <div v-if="missOpen && offered().length" class="rt-miss-row">
+      <span class="rt-miss-label">{{ t('rich.missingKind') }}</span>
+      <button
+        v-for="h in offered()"
+        :key="h.key"
+        type="button"
+        class="rt-hl"
+        :style="{ '--hl': h.color, '--hb': h.border }"
+        :title="`${t('rich.hl.' + h.key)} (${t('rich.missingKey', { n: HIGHLIGHTS.indexOf(h) + 1 })})`"
+        @mousedown.prevent
+        @click="insertMissing(h.key)"
+      >
+        <span class="miss" :data-miss="h.key"></span>{{ props.compact ? t('rich.hlShort.' + h.key) : t('rich.hl.' + h.key) }}
+      </button>
     </div>
     <div class="rt-body" :style="{ '--rt-min': props.minHeight + 'px' }" @mousedown="focusBody">
       <EditorContent :editor="editor" class="rt-content" />
@@ -205,6 +269,29 @@ function focusBody(e) {
 .rt-hl.on {
   border-color: var(--hb);
   background: var(--hl);
+}
+.rt-miss-btn .miss,
+.rt-miss-row .miss {
+  font-size: 17px;
+}
+.rt-miss-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.rt-miss-label {
+  margin: 0 4px 0 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.rt-body :deep(.miss.ProseMirror-selectednode) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .rt-body {
   position: relative;
