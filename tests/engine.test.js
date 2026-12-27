@@ -890,3 +890,29 @@ test('student search: accents, case, order and parts of compound names ignored',
   assert.ok(nameMatches({ lastName: "N'DIAYE", firstName: 'Awa' }, 'diaye'));
   assert.ok(nameMatches({ lastName: 'KONATÉ', firstName: 'Jean-Marc' }, 'marc'));
 });
+
+import { addUnnamed, assignUnnamed, examStudents, hasWork, nextUnnamedCode, removeUnnamed } from '../src/lib/unnamed.js';
+
+
+test('copies without a name: listed after the class, counted, then given to a student', () => {
+  const g = newGrid({ name: 'x', type: 'competences', presetId: '5e' });
+  const cls = { id: 'c', name: '5e A', students: [{ id: 'b', lastName: 'B', firstName: 'b' }, { id: 'a', lastName: 'A', firstName: 'a' }] };
+  const exam = { id: 'e', grid: g, classId: 'c', results: {} };
+  assert.equal(nextUnnamedCode(exam, 'Sans nom'), 'Sans nom 1');
+  const u = addUnnamed(exam, 'Stylo vert');
+  assert.deepEqual(examStudents(exam, cls).map((s) => s.lastName), ['A', 'B', 'Stylo vert']);
+  assert.equal(nextUnnamedCode(exam, 'Sans nom'), 'Sans nom 2');
+  assert.equal(examProgress(exam, cls, 20).total, 3);
+  exam.results[u.id] = { marks: { [g.categories[0].rows[0].id]: 5 }, comments: {} };
+  assert.ok(hasWork(exam.results[u.id]));
+  assert.ok(!hasWork({ marks: {}, comments: {}, comment: '<p></p>', feedback: { strengths: [''] } }));
+  assert.ok(assignUnnamed(exam, u.id, 'a'));
+  assert.equal(exam.results.a.marks[g.categories[0].rows[0].id], 5);
+  assert.equal(exam.results[u.id], undefined);
+  assert.equal(examStudents(exam, cls).length, 2);
+  const v = addUnnamed(exam, '');
+  exam.results[v.id] = { marks: {} };
+  removeUnnamed(exam, v.id);
+  assert.equal(exam.results[v.id], undefined);
+  assert.equal(examStudents(exam, cls).length, 2);
+});

@@ -1,8 +1,8 @@
+import { examStudents } from './unnamed.js';
 import { renderGridBlock } from './printRender.js';
 import { renderSummary } from './printSummary.js';
 import { roleMap, rolesOf } from './groups.js';
 import { usesRoles } from './bareme.js';
-import { sortStudents } from './model.js';
 import { toast, store } from './store.js';
 import { examActivities } from './activities.js';
 import { t, lang } from './i18n.js';
@@ -31,7 +31,7 @@ export async function exportExamPdf(exam, cls, opts) {
   const wanted = new Set(opts.studentIds);
   const map = exam.grid.groupWork ? roleMap(exam) : null;
   // Group work: each student gets only the rows of their role.
-  const students = sortStudents(cls.students).filter((s) => wanted.has(s.id) && (!map || map[s.id]));
+  const students = examStudents(exam, cls).filter((s) => wanted.has(s.id) && (!map || map[s.id]));
   if (!students.length) return null;
   const activities = examActivities(exam, store.data.grids);
   const block = (s) =>
@@ -59,7 +59,7 @@ export async function exportExamPdf(exam, cls, opts) {
       layout: 'perPage',
       subfolder: `${exam.name || t('common.untitled')} ${cls.name}`.trim(),
       documents: students.map((s) => ({
-        fileName: `${s.lastName} ${s.firstName} - ${exam.name || t('common.untitled')}`,
+        fileName: `${[s.lastName, s.firstName].filter(Boolean).join(' ')} - ${exam.name || t('common.untitled')}`,
         blocks: [block(s)],
       })),
     };

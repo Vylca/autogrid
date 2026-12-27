@@ -370,6 +370,35 @@ export async function runSelftest(info) {
     const after = document.querySelectorAll('.roster-item').length;
     await window.api.selftestLog('searchStudent', { focused, typed: target.firstName.slice(0, 3).toLowerCase(), listed, opened, after, query: box.value });
   }
+  {
+    // Copy without a name: add under a code name, grade, give to a student.
+    document.querySelector('.roster-add')?.click();
+    await wait(150);
+    const input = document.querySelector('.modal-body input');
+    const proposed = input?.value;
+    input.value = 'Stylo vert';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await wait(200);
+    const u = (d.e5.unnamed || [])[0];
+    const row = d.e5.grid.categories[0].rows[0];
+    d.e5.results[u.id] = { marks: { [row.id]: 4 }, comments: {}, comment: '', partial: {}, adjustments: [] };
+    await wait(150);
+    await shot('02d-unnamed-copy');
+    const target = sortStudents(d.c5.students).find((s) => !d.e5.results[s.id]) || sortStudents(d.c5.students)[0];
+    const sel = document.querySelector('.ub-assign');
+    sel.value = target.id;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(250);
+    await window.api.selftestLog('unnamed', {
+      proposed,
+      code: u.code,
+      targetMark: d.e5.results[target.id]?.marks?.[row.id],
+      left: (d.e5.unnamed || []).length,
+      opened: document.querySelector('.roster-item.on .rname')?.textContent.trim(),
+      target: `${target.lastName} ${target.firstName}`,
+    });
+  }
   navigate('exam', d.e3.id, { tab: 'grading' });
   await shot('03-grading-paliers');
   // P: partly reached on the focused criterion, then back.

@@ -1,8 +1,8 @@
 <script setup>
+import { examStudents } from '../lib/unnamed.js';
 import { computed, ref } from 'vue';
 import { store } from '../lib/store.js';
 import { t, lang } from '../lib/i18n.js';
-import { sortStudents } from '../lib/model.js';
 import { formatNumber } from '../lib/scoring.js';
 import { examScore, roleMap, rolesOf } from '../lib/groups.js';
 import { exportExamPdf } from '../lib/exporter.js';
@@ -20,7 +20,7 @@ const withRoles = computed(() => !!(props.exam.grid.groupWork && props.exam.grid
 const map = computed(() => roleMap(props.exam));
 const roleNames = computed(() => Object.fromEntries(rolesOf(props.exam.grid).map((r) => [r.id, r.name])));
 // Group work: only students placed in a group have a grid to print.
-const students = computed(() => sortStudents(props.cls.students).filter((s) => !group.value || map.value[s.id]));
+const students = computed(() => examStudents(props.exam, props.cls).filter((s) => !group.value || map.value[s.id]));
 const missing = computed(() => (group.value ? props.cls.students.length - students.value.length : 0));
 const selected = ref(new Set(students.value.map((s) => s.id)));
 

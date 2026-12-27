@@ -2,6 +2,7 @@
 // with filters, class colours and the progress of the grading.
 // Themes are tags of a grid. An assessment takes the themes of the grid it was
 // made from, or of its own copy when that grid was deleted.
+import { unnamedOf } from './unnamed.js';
 import { examScore, examAverage, roleMap } from './groups.js';
 import { examActivities } from './activities.js';
 
@@ -36,7 +37,8 @@ export function classColor(cls) {
 export function examProgress(exam, cls, target) {
   const map = exam.grid.groupWork ? roleMap(exam) : null;
   // Group work: only students placed in a group are graded.
-  const ids = cls ? cls.students.map((s) => s.id).filter((id) => !map || map[id]) : [];
+  // Copies without a name count as students until given to one.
+  const ids = cls ? [...cls.students.map((s) => s.id).filter((id) => !map || map[id]), ...(map ? [] : unnamedOf(exam).map((u) => u.id))] : [];
   let done = 0;
   let started = 0;
   for (const id of ids) {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
-import { store } from '../lib/store.js';
+import { store, toast } from '../lib/store.js';
 import { t, lang } from '../lib/i18n.js';
 import { sortStudents, emptyResult, SPECIAL_MARKS, acqLevel } from '../lib/model.js';
 import { gridItems, scoreStudent, itemScore, classAverage, formatNumber, studentAcquisition, markLevel } from '../lib/scoring.js';
@@ -16,11 +16,15 @@ import RichText from '../components/RichText.vue';
 import { highlightsFor } from '../lib/richtext.js';
 import Icon from '../components/Icon.vue';
 import AcqPicker from '../components/AcqPicker.vue';
+import Modal from '../components/Modal.vue';
+import { examStudents, addUnnamed, renameUnnamed, removeUnnamed, assignUnnamed, nextUnnamedCode, hasWork } from '../lib/unnamed.js';
 
 const props = defineProps({ exam: Object, cls: Object });
 
 const grid = computed(() => props.exam.grid);
-const students = computed(() => sortStudents(props.cls.students));
+// The class, then the copies without a name.
+const students = computed(() => examStudents(props.exam, props.cls));
+const classStudents = computed(() => sortStudents(props.cls.students));
 const info = computed(() => scaleInfo(grid.value));
 // Synthetic: one line per category, no category headers.
 const synthetic = computed(() => isSynthetic(grid.value));
@@ -192,6 +196,48 @@ function pickStudent(s) {
   nextTick(() => document.querySelector('.roster-item.on')?.scrollIntoView({ block: 'nearest' }));
 }
 
+// ---- Copies without a name ----
+// { mode: 'add' | 'rename', code }
+const codeDialog = ref(null);
+
+function openAddUnnamed() {
+  codeDialog.value = { mode: 'add', code: nextUnnamedCode(props.exam, t('unnamed.base')) };
+}
+
+function openRenameUnnamed() {
+  codeDialog.value = { mode: 'rename', code: current.value?.lastName || '' };
+}
+
+function saveCode() {
+  const d = codeDialog.value;
+  if (!d || !d.code.trim()) return;
+  if (d.mode === 'add') {
+    const u = addUnnamed(props.exam, d.code);
+    pickStudent({ id: u.id });
+  } else renameUnnamed(props.exam, currentId.value, d.code);
+  codeDialog.value = null;
+}
+
+function deleteUnnamed() {
+  if (!window.confirm(t('unnamed.confirmDelete', { code: current.value?.lastName }))) return;
+  const pos = currentPos.value;
+  removeUnnamed(props.exam, currentId.value);
+  currentId.value = students.value[Math.min(pos, students.value.length - 1)]?.id;
+}
+
+function assignTo(e) {
+  const studentId = e.target.value;
+  e.target.value = '';
+  const target = classStudents.value.find((s) => s.id === studentId);
+  if (!target) return;
+  const name = `${target.lastName} ${target.firstName}`.trim();
+  if (hasWork(props.exam.results[studentId]) && !window.confirm(t('unnamed.confirmReplace', { name }))) return;
+  const code = current.value?.lastName;
+  assignUnnamed(props.exam, currentId.value, studentId);
+  pickStudent(target);
+  toast(t('unnamed.assigned', { code, name }));
+}
+
 function moveStudent(delta) {
   const i = currentPos.value + delta;
   if (i >= 0 && i < students.value.length) currentId.value = students.value[i].id;
@@ -348,13 +394,14 @@ const studentComment = computed({
           v-for="(s, i) in found"
           :key="s.id"
           class="roster-item"
-          :class="{ on: s.id === currentId, kb: query.trim() && i === searchActive }"
+          :class="{ on: s.id === currentId, kb: query.trim() && i === searchActive, unnamed: s.unnamed }"
           @click="pickStudent(s)"
         >
           <span class="status" :class="['st-' + statusOf(s.id), { 'has-acq': !!dotColor(s.id) }]" :style="dotColor(s.id)" :title="t('status.' + statusOf(s.id))"></span>
-          <span class="rname"><strong>{{ s.lastName }}</strong> {{ s.firstName }}</span>
+          <span class="rname"><span v-if="s.unnamed" class="unnamed-tag">?</span><strong>{{ s.lastName }}</strong> {{ s.firstName }}</span>
           <span class="rscore">{{ scoreText(scores[s.id]) }}</span>
         </button>
+        <button type="button" class="roster-add" :title="t('unnamed.addHint')" @click="openAddUnnamed"><Icon name="plus" :size="15" /> {{ t('unnamed.add') }}</button>
       </div>
       <div class="roster-foot">
         <span>{{ t('grading.average') }}</span>
@@ -363,14 +410,28 @@ const studentComment = computed({
       </div>
     </aside>
 
+    <Modal v-if="codeDialog" :title="codeDialog.mode === 'add' ? t('unnamed.add') : t('unnamed.rename')" @close="codeDialog = null">
+      <label class="field">
+        <span>{{ t('unnamed.code') }}</span>
+        <input v-model="codeDialog.code" class="input" @keydown.enter="saveCode" />
+      </label>
+      <p class="hint">{{ t('unnamed.codeHint') }}</p>
+      <template #footer>
+        <button class="btn" @click="codeDialog = null">{{ t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="!codeDialog.code.trim()" @click="saveCode">{{ codeDialog.mode === 'add' ? t('unnamed.addConfirm') : t('common.save') }}</button>
+      </template>
+    </Modal>
+
     <section class="sheet" v-if="current">
       <header class="sheet-head">
         <div class="who">
-          <div class="student-name"><strong>{{ current.lastName }}</strong> {{ current.firstName }}</div>
-          <div class="hint">{{ t('grading.position', { n: currentPos + 1, total: students.length }) }}</div>
+          <div v-if="current.unnamed" class="student-name unnamed-name"><span class="unnamed-tag big">?</span><strong>{{ current.lastName }}</strong></div>
+          <div v-else class="student-name"><strong>{{ current.lastName }}</strong> {{ current.firstName }}</div>
+          <div class="hint">{{ current.unnamed ? t('unnamed.add') : t('grading.position', { n: currentPos + 1, total: students.length }) }}</div>
           <select v-model="currentId" class="input only-narrow student-select" :aria-label="t('export.students')">
-            <option v-for="s in students" :key="s.id" :value="s.id">{{ s.lastName }} {{ s.firstName }} {{ scoreText(scores[s.id]) ? '(' + scoreText(scores[s.id]) + ')' : '' }}</option>
+            <option v-for="s in students" :key="s.id" :value="s.id">{{ s.unnamed ? '? ' : '' }}{{ s.lastName }} {{ s.firstName }} {{ scoreText(scores[s.id]) ? '(' + scoreText(scores[s.id]) + ')' : '' }}</option>
           </select>
+          <button type="button" class="btn small ghost only-narrow" @click="openAddUnnamed"><Icon name="plus" :size="15" /> {{ t('unnamed.add') }}</button>
         </div>
         <div class="head-actions">
           <button class="icon-btn" :disabled="currentPos <= 0" :title="t('grading.prev')" @click="moveStudent(-1)"><Icon name="left" /></button>
@@ -396,6 +457,16 @@ const studentComment = computed({
           </span>
         </div>
       </header>
+
+      <div v-if="current.unnamed" class="unnamed-bar">
+        <span class="ub-text"><strong>{{ t('unnamed.title') }}</strong> {{ t('unnamed.explain') }}</span>
+        <select class="input ub-assign" :aria-label="t('unnamed.assign')" @change="assignTo">
+          <option value="">{{ t('unnamed.assign') }}</option>
+          <option v-for="s in classStudents" :key="s.id" :value="s.id">{{ s.lastName }} {{ s.firstName }}{{ hasWork(exam.results[s.id]) ? ' (' + t('unnamed.alreadyGraded') + ')' : '' }}</option>
+        </select>
+        <button type="button" class="btn small" @click="openRenameUnnamed">{{ t('unnamed.rename') }}</button>
+        <button type="button" class="btn small danger" @click="deleteUnnamed"><Icon name="trash" :size="15" /> {{ t('common.delete') }}</button>
+      </div>
 
       <!-- Skills grid -->
       <div v-if="grid.type === 'competences'" class="comp">
@@ -661,6 +732,77 @@ const studentComment = computed({
 .status.has-acq.st-complete,
 .status.has-acq.st-offtopic {
   background: var(--dot);
+}
+.roster-item.unnamed {
+  border: 1.5px dashed var(--rule-strong);
+}
+.roster-item.unnamed.on {
+  border-style: solid;
+}
+.unnamed-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+.unnamed-name {
+  white-space: nowrap;
+}
+.unnamed-tag.big {
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+  vertical-align: 3px;
+}
+.roster-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 8px;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.roster-add:hover {
+  border-color: #7c3aed;
+  color: #6d28d9;
+}
+.unnamed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1.5px solid #c4b5fd;
+  border-radius: var(--radius);
+  background: #f5f3ff;
+}
+.ub-text {
+  flex: 1 1 260px;
+  font-size: 14px;
+  color: #3b0764;
+}
+.ub-assign {
+  width: auto;
+  min-width: 220px;
+  font-weight: 700;
 }
 .roster-foot {
   display: flex;
