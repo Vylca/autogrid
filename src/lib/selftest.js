@@ -276,6 +276,18 @@ export async function runSelftest(info) {
     er: byId(store.data.exams, raw.er.id),
   };
   navigate('exams');
+  await wait(150);
+  {
+    // Pronote: entered for the first card, the card does not open.
+    const routeBefore = store.route.name;
+    const btn = document.querySelector('.ecard .pronote');
+    btn?.click();
+    await wait(120);
+    const card = btn?.closest('.ecard');
+    const name = card?.querySelector('.ec-name')?.textContent.trim();
+    const exam = store.data.exams.find((e) => (e.name || '') === name);
+    await window.api.selftestLog('pronote', { name, pronoteAt: exam?.pronoteAt || null, label: btn?.textContent.trim(), stayed: store.route.name === routeBefore });
+  }
   await shot('01-exams');
   store.data.settings.examsGroupBy = 'theme';
   await shot('01b-exams-by-theme');

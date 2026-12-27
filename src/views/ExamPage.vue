@@ -5,6 +5,7 @@ import { examActivities } from '../lib/activities.js';
 import ActivityBadges from '../components/ActivityBadges.vue';
 import { t } from '../lib/i18n.js';
 import Icon from '../components/Icon.vue';
+import PronoteToggle from '../components/PronoteToggle.vue';
 import GradingPane from './GradingPane.vue';
 import GroupGradingPane from './GroupGradingPane.vue';
 import GroupsPane from './GroupsPane.vue';
@@ -51,7 +52,10 @@ function remove() {
           </label>
         </div>
       </div>
-      <button class="btn danger small" @click="remove"><Icon name="trash" :size="16" /> {{ t('common.delete') }}</button>
+      <div class="head-actions">
+        <PronoteToggle :exam="exam" />
+        <button class="btn danger small" @click="remove"><Icon name="trash" :size="16" /> {{ t('common.delete') }}</button>
+      </div>
     </div>
 
     <div class="tabs" role="tablist">
@@ -81,6 +85,11 @@ function remove() {
 </template>
 
 <style scoped>
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .exam-acts {
   margin: 2px 0 8px;
 }

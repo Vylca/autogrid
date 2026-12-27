@@ -26,6 +26,7 @@ import FilterMenu from '../components/FilterMenu.vue';
 import ExamsTable from './ExamsTable.vue';
 import Icon from '../components/Icon.vue';
 import Modal from '../components/Modal.vue';
+import PronoteToggle from '../components/PronoteToggle.vue';
 
 const STATUS_COLORS = { todo: '#8a93a6', progress: '#d97706', done: '#16a34a' };
 
@@ -326,6 +327,7 @@ function open(exam) {
                   <span class="hint out">/ {{ formatNumber(progress(exam).target, lang) }}</span>
                 </template>
               </div>
+              <PronoteToggle :exam="exam" small />
               <button type="button" class="icon-btn arch-btn" :title="exam.archived ? t('exams.unarchive') : t('exams.archive')" @click.stop="toggleArchive(exam)">
                 <Icon name="archive" :size="17" />
               </button>
