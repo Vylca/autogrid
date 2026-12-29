@@ -1,4 +1,5 @@
 // Builds the HTML of one printable grid block. The print window paginates the blocks.
+import { shownMarkers, markerColor } from './markers.js';
 import { ACQ_LEVELS, SPECIAL_MARKS, acqLevel } from './model.js';
 import { gridItems, scoreStudent, itemScore, formatNumber, studentAcquisition } from './scoring.js';
 import { scaleInfo, cellPoints, partialPoints, criterionMax, usesRoles, critHeaderGroups, isSynthetic } from './bareme.js';
@@ -12,6 +13,16 @@ const FEEDBACK_SVG = {
   alert: 'M12 5v8M12 17.5h.01',
   arrow: 'M5 12h13M13 7l5 5-5 5',
 };
+
+// Highlighters of the paper copy, with the name of the colour for black and white.
+function markersLine(grid, lang) {
+  const list = shownMarkers(grid);
+  if (!list.length) return '';
+  const items = list
+    .map((m) => `<span class="mk"><i style="background:${markerColor(m.color)}"></i><b>${esc(tFor(lang, `markers.c.${m.color}`))}</b>${lang === 'en' ? ':' : ' :'} ${esc(m.label.trim())}</span>`)
+    .join('');
+  return `<div class="markers"><span class="c-label">${esc(tFor(lang, 'markers.print'))}</span>${items}</div>`;
+}
 
 // Strengths, what to work on, advice: one block each, only those with lines.
 function feedbackBlock(result, lang) {
@@ -256,6 +267,7 @@ export function renderGridBlock({ exam = null, grid, student = null, result = nu
   const acq = student && !blank ? studentAcquisition(grid, result, roleId) : null;
   let html = `<div class="g">`;
   html += header({ exam, grid, student, score, lang, blank, className, info, acq, activities: activities || gridActivities(grid) });
+  html += markersLine(grid, lang);
   html += grid.type === 'paliers' ? paliersTable({ grid, result, lang, blank, info }) : competencesTable({ grid, result, lang, blank, info, roleId, acq });
   if (info.total !== info.target) {
     const line =

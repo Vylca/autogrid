@@ -916,3 +916,17 @@ test('copies without a name: listed after the class, counted, then given to a st
   assert.equal(exam.results[v.id], undefined);
   assert.equal(examStudents(exam, cls).length, 2);
 });
+
+import { addMarker, shownMarkers } from '../src/lib/markers.js';
+
+test('highlighters: a free colour each time, printed with the colour name', () => {
+  const g = newGrid({ name: 'x', type: 'competences', presetId: '5e' });
+  assert.deepEqual(g.markers, []);
+  addMarker(g).label = 'Orthographe';
+  addMarker(g);
+  assert.deepEqual(g.markers.map((m) => m.color), ['yellow', 'green']);
+  assert.equal(shownMarkers(g).length, 1);
+  const html = renderGridBlock({ grid: g, student: { lastName: 'A', firstName: 'a' }, result: { marks: {} }, lang: 'fr', blank: true });
+  assert.match(html, /<div class="markers"><span class="c-label">Surligneurs :<\/span><span class="mk"><i style="background:#fde047"><\/i><b>Jaune<\/b> : Orthographe<\/span><\/div>/);
+  assert.doesNotMatch(renderGridBlock({ grid: newGrid({ name: 'y', type: 'competences', presetId: '5e' }), student: {}, result: {}, lang: 'fr', blank: true }), /class="markers"/);
+});

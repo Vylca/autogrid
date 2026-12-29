@@ -101,6 +101,7 @@ export function newGrid({ name, type, presetId, categoryNames = null, roleNames 
     critCategories: [],
     synthetic: false,
     activities: [],
+    markers: [],
     studentContent: false,
     contentMode: 'written',
     groupSize: 2,

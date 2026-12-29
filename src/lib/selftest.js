@@ -108,6 +108,12 @@ function seed() {
   e3.results[first3.id].content =
     '<p>Hello, my name is Lina. Yesterday I <mark data-hl="spelling"><mark data-hl="grammar">goed</mark></mark> to the <mark data-hl="spelling">museom</mark> to see a work by Banksy.</p><p>Banksy is <span class="miss" data-miss="grammar">&nbsp;&nbsp;</span> <mark data-hl="pronunciation">famous</mark> street artist. <mark data-hl="coherence">He was born in 2020</mark> and he paints <strong>walls</strong>. <mark data-hl="awkward">In my opinion, I think that</mark> he is a genius.</p>';
   e3.results[first3.id].comment = '<p>Vu en entretien le 18/10.</p>';
+  e3.grid.markers = [
+    { id: 'mk1', color: 'yellow', label: 'Orthographe' },
+    { id: 'mk2', color: 'green', label: 'Bonne idée' },
+    { id: 'mk3', color: 'pink', label: 'À reformuler' },
+    { id: 'mk4', color: 'blue', label: '' },
+  ];
   e3.results[first3.id].feedback = {
     strengths: ['Arguments clairs et bien organisés', 'Bonne interaction avec le groupe'],
     toWork: ['Revoir le prétérit (go → went)'],
@@ -594,6 +600,28 @@ export async function runSelftest(info) {
   await window.api.selftestLog('duo', d.c5.students.map((s) => ({ name: s.firstName, ...examScoreOf(d.ed, s.id) })));
   navigate('grid', d.comp.id);
   d.comp.categories[0].rows[0].inSummary = true;
+  {
+    // Highlighters: add two lines from the editor.
+    await wait(250);
+    document.querySelector('.mk-add')?.click();
+    await wait(100);
+    const inp = document.querySelector('.mk-label');
+    if (inp) {
+      inp.value = 'Orthographe';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    }
+    await wait(100);
+    const inputs = document.querySelectorAll('.mk-label');
+    const focusedNew = document.activeElement === inputs[1];
+    if (inputs[1]) {
+      inputs[1].value = 'Bonne idée';
+      inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await wait(100);
+    const g = d.comp;
+    await window.api.selftestLog('markers', { markers: JSON.parse(JSON.stringify(g?.markers || [])), focusedNew });
+  }
   await shot('04-grid-competences');
   document.querySelector('.cat-tab:nth-child(2)')?.click();
   await shot('04b-grid-second-tab');

@@ -14,6 +14,7 @@ import PaliersEditor from './PaliersEditor.vue';
 import SyntheticEditor from './SyntheticEditor.vue';
 import { store } from '../lib/store.js';
 import { ACTIVITIES, gridActivities, examActivities, toggleActivity } from '../lib/activities.js';
+import MarkersEditor from '../components/MarkersEditor.vue';
 
 // exam: set when editing the grid of an assessment, so that marks follow a change of role mode.
 const props = defineProps({ grid: Object, exam: { type: Object, default: null } });
@@ -175,6 +176,7 @@ function leaveLegacy() {
           <b>{{ t('actCode.' + a.key) }}</b> {{ t('act.' + a.key) }}
         </button>
       </div>
+      <MarkersEditor :grid="props.grid" />
       <div class="scale-top">
         <div class="field">
           <span>{{ t('grid.target') }}</span>
